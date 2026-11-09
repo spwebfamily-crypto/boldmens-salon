@@ -25,16 +25,22 @@
     @apply text-muted;
   }
   
+  /* :where() keeps these defaults at zero specificity so a link's own
+     color utilities (e.g. text-white on an orange button) always win. */
   a {
-    @apply text-ink transition-colors duration-200 hover:text-accent;
+    @apply transition-colors duration-200;
+  }
+
+  :where(a) {
+    color: theme('colors.ink');
+  }
+
+  :where(a:hover) {
+    color: theme('colors.accent');
   }
   
   ::selection {
     @apply bg-accent text-white;
-  }
-  
-  img, video {
-    content-visibility: auto;
   }
   
   * {

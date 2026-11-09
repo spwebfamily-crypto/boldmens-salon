@@ -1,11 +1,9 @@
 import { useState, memo, useRef, useEffect } from "react";
-import { Link } from "react-router-dom";
+import PropTypes from "prop-types";
 import { motion } from "framer-motion";
 import { useTranslation } from "../contexts/LanguageContext";
 
-const heroImage = "https://images.unsplash.com/photo-1507682226856-0e0b0a7a41e5?auto=format&fit=crop&w=800&q=60";
-
-const VideoCard = memo(function VideoCard({ onLoad }) {
+function VideoCardBase({ onLoad }) {
   const videoRef = useRef(null);
 
   useEffect(() => {
@@ -36,7 +34,13 @@ const VideoCard = memo(function VideoCard({ onLoad }) {
       height="711"
     />
   );
-});
+}
+
+VideoCardBase.propTypes = {
+  onLoad: PropTypes.func,
+};
+
+const VideoCard = memo(VideoCardBase);
 
 function Hero() {
   const [videoLoaded, setVideoLoaded] = useState(false);
@@ -47,15 +51,6 @@ function Hero() {
       id="inicio"
       className="relative isolate flex min-h-[92vh] items-center overflow-hidden bg-white dark:bg-neutral-950 pb-20 pt-28 text-neutral-900 dark:text-white"
     >
-      <div
-        className="absolute inset-0 bg-cover bg-center"
-        style={{ backgroundImage: `url(${heroImage})` }}
-        aria-hidden="true"
-      />
-      <div
-        className="absolute inset-0 bg-gradient-to-b from-white/95 dark:from-neutral-950/95 via-white/90 dark:via-neutral-950/90 to-white dark:to-neutral-950"
-        aria-hidden="true"
-      />
       <div className="container relative grid gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center">
         <motion.div 
           className="space-y-6 md:space-y-10"
@@ -92,29 +87,22 @@ function Hero() {
           </p>
         </motion.div>
         <motion.div 
-          className="flex gap-6 lg:hidden mt-8"
+          className="mt-8 flex gap-6 lg:mt-0"
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.4 }}
-        >
-          <article className="relative flex-1 overflow-hidden rounded-[32px] border border-neutral-200 bg-white/80 shadow-lg aspect-[9/16] max-h-[400px]">
-            {!videoLoaded && <div className="h-full w-full bg-neutral-100 animate-pulse" />}
-            <VideoCard onLoad={() => setVideoLoaded(true)} />
-            <div className="absolute inset-0 bg-gradient-to-br from-white/80 via-transparent to-white/90" />
-          </article>
-        </motion.div>
-        <motion.div 
-          className="hidden gap-6 lg:flex"
-          initial={{ opacity: 0, x: 30 }}
-          animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.15, duration: 0.4 }}
         >
-          <article className="relative flex-1 overflow-hidden rounded-[40px] border border-neutral-200 bg-white/80 shadow-lg">
-            {!videoLoaded && <div className="h-full w-full bg-neutral-100 animate-pulse" />}
+          <article className="relative flex-1 overflow-hidden rounded-[32px] border border-neutral-200 bg-white/80 shadow-lg aspect-[9/16] max-h-[400px] dark:border-neutral-800 dark:bg-neutral-900 lg:aspect-auto lg:max-h-none lg:rounded-[40px]">
+            {!videoLoaded && (
+              <div className="absolute inset-0 animate-pulse bg-neutral-100 dark:bg-neutral-900" aria-hidden="true" />
+            )}
             <VideoCard onLoad={() => setVideoLoaded(true)} />
-            <div className="absolute inset-0 bg-gradient-to-br from-white/80 via-transparent to-white/90" />
+            <div
+              className="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-neutral-950/40"
+              aria-hidden="true"
+            />
           </article>
-          <div className="flex w-48 flex-col justify-between rounded-[32px] border border-neutral-200 dark:border-neutral-800 bg-neutral-900 dark:bg-neutral-800 p-6 text-white shadow-md">
+          <div className="hidden w-48 flex-col justify-between lg:flex rounded-[32px] border border-neutral-200 dark:border-neutral-800 bg-neutral-900 dark:bg-neutral-800 p-6 text-white shadow-md">
             <p className="text-sm font-semibold uppercase tracking-[0.35em] text-white">
               {t.hero.hours}
             </p>

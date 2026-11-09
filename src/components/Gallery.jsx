@@ -2,7 +2,7 @@ import { useEffect, useRef, memo } from "react";
 import PropTypes from "prop-types";
 import { useTranslation } from "../contexts/LanguageContext";
 
-const GalleryItem = memo(function GalleryItem({ item, index, onVisible }) {
+function GalleryItemBase({ item, onVisible }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -41,7 +41,17 @@ const GalleryItem = memo(function GalleryItem({ item, index, onVisible }) {
       </figure>
     </div>
   );
-});
+}
+
+GalleryItemBase.propTypes = {
+  item: PropTypes.shape({
+    src: PropTypes.string.isRequired,
+    alt: PropTypes.string.isRequired,
+  }).isRequired,
+  onVisible: PropTypes.func.isRequired,
+};
+
+const GalleryItem = memo(GalleryItemBase);
 
 function Gallery({ items = [] }) {
   const t = useTranslation();
@@ -71,8 +81,8 @@ function Gallery({ items = [] }) {
           </p>
         </header>
         <div className="grid gap-4 md:grid-cols-3">
-          {items.map((item, index) => (
-            <GalleryItem key={item.id} item={item} index={index} onVisible={handleVisible} />
+          {items.map((item) => (
+            <GalleryItem key={item.id} item={item} onVisible={handleVisible} />
           ))}
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { useState, memo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import PropTypes from 'prop-types';
 import { useTranslation } from '../contexts/LanguageContext';
 
 const products = [
@@ -8,7 +9,7 @@ const products = [
   { id: 5, name: 'MEIAS BOLD', category: 'ACCESSORIES', images: ['/roupas/meias_front.jpg'] },
 ];
 
-const ProductCard = memo(function ProductCard({ product, index, onClick }) {
+function ProductCardBase({ product, index, onClick }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 30 }}
@@ -34,7 +35,19 @@ const ProductCard = memo(function ProductCard({ product, index, onClick }) {
       </div>
     </motion.div>
   );
-});
+}
+
+ProductCardBase.propTypes = {
+  product: PropTypes.shape({
+    name: PropTypes.string.isRequired,
+    category: PropTypes.string.isRequired,
+    images: PropTypes.arrayOf(PropTypes.string).isRequired,
+  }).isRequired,
+  index: PropTypes.number.isRequired,
+  onClick: PropTypes.func.isRequired,
+};
+
+const ProductCard = memo(ProductCardBase);
 
 function SecretPage() {
   const t = useTranslation();
@@ -56,7 +69,7 @@ function SecretPage() {
           transition={{ duration: 0.5 }}
           className="text-center mb-12 md:mb-16"
         >
-          <h1 className="text-5xl md:text-8xl font-bold text-neutral-900 dark:text-white tracking-tighter md:dark:[text-shadow:0_0_40px_rgba(255,255,255,0.5),0_0_80px_rgba(255,255,255,0.3)]">
+          <h1 className="text-5xl md:text-8xl font-bold text-neutral-900 dark:text-white tracking-tighter">
             BOLD COLLECTION
           </h1>
         </motion.div>
@@ -86,7 +99,7 @@ function SecretPage() {
             <button
               onClick={handleClose}
               className="fixed top-4 right-4 md:top-8 md:right-8 text-white text-4xl hover:text-neutral-400 transition z-10"
-              aria-label="Close"
+              aria-label={t.close}
             >
               ×
             </button>
@@ -132,18 +145,17 @@ function SecretPage() {
                   <p className="text-xs uppercase tracking-[0.3em] text-neutral-400 mb-2">{selectedProduct.category}</p>
                   <h2 
                     className="text-4xl md:text-6xl font-bold tracking-tighter mb-4 text-orange-500 dark:text-orange-400"
-                    style={{ textShadow: '0 0 30px rgba(249, 115, 22, 0.8), 0 0 60px rgba(249, 115, 22, 0.5)' }}
                   >
                     {selectedProduct.name}
                   </h2>
                 </div>
                 <a
-                  href="https://wa.me/351912074656?text=Ol%C3%A1%20tenho%20interesse%20de%20comprar%20pe%C3%A7as%20da%20cole%C3%A7%C3%A3o%20bold"
+                  href={`https://wa.me/351912074656?text=${encodeURIComponent(t.secret.whatsappMessage)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center rounded-full bg-orange-500 dark:bg-orange-600 px-8 py-4 text-sm font-semibold uppercase tracking-[0.3em] text-white transition hover:bg-orange-600 dark:hover:bg-orange-700 active:scale-95 w-fit"
+                  className="inline-flex items-center justify-center rounded-full bg-orange-500 dark:bg-orange-600 px-8 py-4 text-sm font-semibold uppercase tracking-[0.3em] text-white transition hover:bg-orange-600 hover:text-white dark:hover:bg-orange-700 active:scale-95 w-fit"
                 >
-                  Adquirir o seu
+                  {t.secret.buy}
                 </a>
               </div>
             </motion.div>

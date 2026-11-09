@@ -10,6 +10,9 @@ export const translations = {
     ctaDesktop: "Agendar",
     ctaMobile: "Reservar horário",
     openMenu: "Abrir menu",
+    whatsappMessage: "Olá! Gostaria de agendar um horário.",
+    whatsappLabel: "Falar no WhatsApp",
+    close: "Fechar",
     hero: {
       subtitle: "BoldMen's Salon",
       title: "Criado para homens que lideram.",
@@ -134,11 +137,14 @@ export const translations = {
       ]
     },
     secret: {
+      buy: "Adquirir o seu",
+      whatsappMessage: "Olá tenho interesse de comprar peças da coleção bold",
       title: "Secret",
       subtitle: "Zona Exclusiva de Roupas",
       button: "Em Breve",
     },
     services: {
+      itemsIncluded: "Itens inclusos",
       tag: "Serviços signature",
       title: "Técnicas tradicionais, precisão contemporânea e produtos autorais.",
       description: "Cada ritual inclui consultoria personalizada, diagnóstico capilar e finalização com a linha Bold Mens.",
@@ -241,6 +247,9 @@ export const translations = {
     ctaDesktop: "Book",
     ctaMobile: "Book now",
     openMenu: "Open menu",
+    whatsappMessage: "Hi! I'd like to book an appointment.",
+    whatsappLabel: "Chat on WhatsApp",
+    close: "Close",
     hero: {
       subtitle: "BoldMen's Salon",
       title: "Created for men who lead.",
@@ -365,11 +374,14 @@ export const translations = {
       ]
     },
     secret: {
+      buy: "Get yours",
+      whatsappMessage: "Hi, I'm interested in buying pieces from the Bold collection",
       title: "Secret",
       subtitle: "Exclusive Clothing Zone",
       button: "Coming Soon",
     },
     services: {
+      itemsIncluded: "Included items",
       tag: "Signature services",
       title: "Traditional techniques, contemporary precision and signature products.",
       description: "Each ritual includes personalized consultation, hair diagnosis and finishing with Bold Mens line.",
@@ -472,6 +484,9 @@ export const translations = {
     ctaDesktop: "Reservar",
     ctaMobile: "Reservar cita",
     openMenu: "Abrir menú",
+    whatsappMessage: "¡Hola! Me gustaría reservar una cita.",
+    whatsappLabel: "Hablar por WhatsApp",
+    close: "Cerrar",
     hero: {
       subtitle: "BoldMen's Salon",
       title: "Creado para hombres que lideran.",
@@ -596,11 +611,14 @@ export const translations = {
       ]
     },
     secret: {
+      buy: "Consigue el tuyo",
+      whatsappMessage: "Hola, me interesa comprar piezas de la colección Bold",
       title: "Secret",
       subtitle: "Zona Exclusiva de Ropa",
       button: "Próximamente",
     },
     services: {
+      itemsIncluded: "Artículos incluidos",
       tag: "Servicios signature",
       title: "Técnicas tradicionales, precisión contemporánea y productos de autor.",
       description: "Cada ritual incluye consultoría personalizada, diagnóstico capilar y finalización con la línea Bold Mens.",
@@ -703,6 +721,9 @@ export const translations = {
     ctaDesktop: "Записаться",
     ctaMobile: "Записаться",
     openMenu: "Открыть меню",
+    whatsappMessage: "Здравствуйте! Хочу записаться.",
+    whatsappLabel: "Написать в WhatsApp",
+    close: "Закрыть",
     hero: {
       subtitle: "BoldMen's Salon",
       title: "Создано для мужчин-лидеров.",
@@ -827,11 +848,14 @@ export const translations = {
       ]
     },
     secret: {
+      buy: "Купить",
+      whatsappMessage: "Здравствуйте, меня интересуют вещи из коллекции Bold",
       title: "Secret",
       subtitle: "Эксклюзивная зона одежды",
       button: "Скоро",
     },
     services: {
+      itemsIncluded: "Входит в услугу",
       tag: "Авторские услуги",
       title: "Традиционные техники, современная точность и авторские продукты.",
       description: "Каждый ритуал включает персонализированную консультацию, диагностику волос и финиш линией Bold Mens.",

@@ -48,7 +48,7 @@ function Services({ items = [] }) {
               }}
               role="button"
               tabIndex={0}
-              className="group relative cursor-pointer overflow-hidden rounded-[32px] border border-neutral-200 bg-white p-8 transition-all duration-200 hover:-translate-y-1 hover:border-orange-500 hover:shadow-[0_0_30px_rgba(249,115,22,0.6)] active:scale-[0.98] dark:border-neutral-800 dark:bg-neutral-900 dark:hover:shadow-[0_0_40px_rgba(249,115,22,0.8)]"
+              className="group relative cursor-pointer overflow-hidden rounded-[32px] border border-neutral-200 bg-white p-8 transition-all duration-200 hover:-translate-y-1 hover:border-orange-500 hover:shadow-lg active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-orange-500"
             >
               <div className="relative flex flex-col gap-4">
                 <div className="flex items-start justify-between gap-4">
@@ -65,7 +65,7 @@ function Services({ items = [] }) {
                 </p>
                 {service.includedServices && (
                   <div className="mt-2 space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-[0.3em] text-neutral-600 dark:text-neutral-400">Itens inclusos</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.3em] text-neutral-600 dark:text-neutral-400">{t.services.itemsIncluded}</p>
                     {service.includedServices.map((item, idx) => (
                       <div key={idx} className="flex items-center justify-between text-sm">
                         <span className="text-neutral-700 dark:text-neutral-300 uppercase text-xs tracking-wider">{item.name}</span>
@@ -184,10 +184,6 @@ Services.propTypes = {
       price: PropTypes.string.isRequired,
     }),
   ),
-};
-
-Services.defaultProps = {
-  items: [],
 };
 
 export default Services;

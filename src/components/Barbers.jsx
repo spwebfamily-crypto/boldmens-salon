@@ -1,5 +1,4 @@
 import { memo } from "react";
-import PropTypes from "prop-types";
 import { useTranslation } from "../contexts/LanguageContext";
 
 const TEAM_IMAGES = {
@@ -31,11 +30,11 @@ function Barbers() {
             {t.team.description}
           </p>
         </header>
-        <div className="grid gap-8 md:grid-cols-2">
+        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           {t.team.members.map((member) => (
             <article
               key={member.id}
-              className="group flex flex-col overflow-hidden rounded-[32px] border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-md transition duration-300 hover:-translate-y-1 hover:shadow-lg"
+              className="group flex flex-col overflow-hidden rounded-[32px] md:last:odd:col-span-2 md:last:odd:mx-auto md:last:odd:w-[calc(50%-1rem)] lg:last:odd:col-span-1 lg:last:odd:w-auto border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-md transition duration-300 hover:-translate-y-1 hover:shadow-lg"
             >
               <div className="relative aspect-[4/5] overflow-hidden border-b border-neutral-200 dark:border-neutral-800">
                 <img
@@ -72,7 +71,5 @@ function Barbers() {
     </section>
   );
 }
-
-Barbers.propTypes = {};
 
 export default memo(Barbers);

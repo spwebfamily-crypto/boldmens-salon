@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
+import { useTranslation } from "../contexts/LanguageContext";
 
 function Modal({ isOpen, onClose, children }) {
+  const t = useTranslation();
   const modalRef = useRef(null);
   const [isMounted, setIsMounted] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
@@ -101,7 +103,7 @@ function Modal({ isOpen, onClose, children }) {
           <button
             onClick={onClose}
             className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-neutral-500 shadow-sm backdrop-blur-sm transition hover:bg-neutral-100 hover:text-orange-500 dark:bg-neutral-900/80 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white"
-            aria-label="Close modal"
+            aria-label={t.close}
           >
             <svg
               className="h-5 w-5"

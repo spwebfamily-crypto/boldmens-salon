@@ -1,11 +1,12 @@
 import { memo } from "react";
 import { useLocation } from 'react-router-dom';
+import { useTranslation } from "../contexts/LanguageContext";
 
 function WhatsAppButton() {
   const location = useLocation();
+  const t = useTranslation();
   const phoneNumber = "351912074656";
-  const message = "Olá! Gostaria de agendar um horário.";
-  const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+  const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(t.whatsappMessage)}`;
 
   if (location.pathname === '/secret') return null;
 
@@ -15,9 +16,9 @@ function WhatsAppButton() {
       target="_blank"
       rel="noopener noreferrer"
       className="fixed bottom-6 right-6 z-50 group"
-      aria-label="Falar no WhatsApp"
+      aria-label={t.whatsappLabel}
     >
-      <div className="flex items-center gap-3 rounded-full bg-gradient-to-r from-green-500 to-green-600 p-4 shadow-lg transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:from-green-600 hover:to-green-700 active:scale-95">
+      <div className="flex items-center gap-3 rounded-full bg-[#25D366] p-4 shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1EBE5A] hover:shadow-xl active:scale-95">
         <svg
           className="h-6 w-6 text-white flex-shrink-0"
           fill="currentColor"

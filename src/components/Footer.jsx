@@ -13,7 +13,7 @@ function Footer() {
             to="/"
             className="text-sm font-semibold uppercase tracking-[0.4em] text-neutral-900 dark:text-white"
           >
-            BoldMen's Salon
+            BoldMen&apos;s Salon
           </Link>
           <p className="text-xs text-neutral-600 dark:text-white">
             Rua 9 de Abril 99 - Estoril, Portugal - CP 2765-609
@@ -37,7 +37,7 @@ function Footer() {
         </div>
         <div className="flex justify-end">
           <p className="text-[10px] uppercase tracking-[0.4em] text-neutral-500 dark:text-white">
-            &copy; {new Date().getFullYear()} BoldMen's Salon.
+            &copy; {new Date().getFullYear()} BoldMen&apos;s Salon.
           </p>
         </div>
       </div>

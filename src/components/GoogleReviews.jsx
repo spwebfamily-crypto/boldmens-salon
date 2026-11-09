@@ -1,4 +1,4 @@
-import { useEffect, memo } from 'react';
+import { memo } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from '../contexts/LanguageContext';
 
@@ -76,7 +76,7 @@ function GoogleReviews() {
                   {avatar}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-semibold !text-neutral-900 dark:!text-white text-sm md:text-base truncate">{review.name}</p>
+                  <p className="font-semibold text-neutral-900 dark:text-white text-sm md:text-base truncate">{review.name}</p>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400">{review.date}</p>
                 </div>
               </div>
@@ -123,7 +123,7 @@ function GoogleReviews() {
             href="https://www.google.com/maps/dir/?api=1&destination=BoldMen%27s+Salon+R.+9+de+Abril+99,+2765-609+Estoril,+Portugal"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-3 rounded-full bg-neutral-900 px-8 py-4 text-xs font-semibold uppercase tracking-[0.3em] text-white shadow-lg transition hover:-translate-y-1 hover:bg-orange-500"
+            className="inline-flex w-full items-center justify-center gap-3 rounded-full bg-neutral-900 dark:bg-orange-600 px-6 py-4 text-xs font-semibold uppercase tracking-[0.2em] sm:w-auto sm:px-8 sm:tracking-[0.3em] text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-orange-500 hover:text-white dark:hover:bg-orange-500 active:scale-95"
           >
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="h-5 w-5">
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -135,7 +135,7 @@ function GoogleReviews() {
             href="https://www.google.com/maps/place/BoldMen%E2%80%99s+Salon/@38.6953615,-9.3764911,945m/data=!3m1!1e3!4m8!3m7!1s0xd1ec5edf74664bd:0x4df25e3be83a61bd!8m2!3d38.6953573!4d-9.3739162!9m1!1b1!16s%2Fg%2F11kb4rb4ms"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-neutral-900 dark:border-neutral-700 px-6 md:px-8 py-3 md:py-4 text-xs md:text-sm font-semibold uppercase tracking-[0.35em] text-neutral-900 dark:text-neutral-200 transition hover:bg-orange-500 hover:border-orange-500 hover:text-white hover:-translate-y-1 active:scale-95"
+            className="inline-flex w-full items-center justify-center gap-3 rounded-full border border-neutral-900 text-center leading-snug [text-wrap:balance] dark:border-neutral-700 px-6 py-4 text-xs font-semibold uppercase tracking-[0.2em] sm:w-auto sm:px-8 sm:tracking-[0.3em] text-neutral-900 dark:text-neutral-200 transition hover:-translate-y-0.5 hover:border-orange-500 hover:bg-orange-500 hover:text-white active:scale-95"
           >
             {t.reviews.viewAll}
             <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

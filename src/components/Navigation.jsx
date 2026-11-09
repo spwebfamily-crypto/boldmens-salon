@@ -41,9 +41,9 @@ function Navigation() {
           </Link>
           <Link
             to="/secret"
-            className="transition hover:text-orange-500 animate-pulse text-orange-500"
+            className="text-orange-500 transition hover:text-orange-600 dark:hover:text-orange-400"
           >
-            <span style={{ filter: 'drop-shadow(0 0 8px rgb(249 115 22))' }}>{current.collection}</span>
+            {current.collection}
           </Link>
           <a
             href="https://wa.me/351912074656"
@@ -142,10 +142,10 @@ function Navigation() {
             </Link>
             <Link
               to="/secret"
-              className="py-2 text-orange-500 transition hover:text-orange-400 animate-pulse"
+              className="py-2 text-orange-500 transition hover:text-orange-600 dark:hover:text-orange-400"
               onClick={() => setIsOpen(false)}
             >
-              <span style={{ filter: 'drop-shadow(0 0 8px rgb(249 115 22))' }}>{current.collection}</span>
+              {current.collection}
             </Link>
             <a
               href="https://www.fresha.com/pt/a/boldmens-salon-estoril-rua-9-de-abril-99a-nat7n6mn/booking?allOffer=true&pId=832755&cartId=6344b719-9962-47ce-bf23-c346cbe5086b"
