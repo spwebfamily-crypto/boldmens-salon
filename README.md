@@ -19,10 +19,10 @@
 ## 🛠️ Tech Stack
 
 - **Framework:** React 18.3
-- **Build Tool:** Vite 5.4
-- **Routing:** React Router DOM 7.13
+- **Build Tool:** Vite 7.3
+- **Routing:** React Router DOM 7.18
 - **Styling:** Tailwind CSS 3.4
-- **Animations:** Framer Motion 12.33
+- **Animations:** Framer Motion 12.43
 - **Code Quality:** ESLint
 
 ## 📁 Project Structure
