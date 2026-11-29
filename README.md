@@ -47,7 +47,39 @@ boldmens-salon/
 - **Gallery** - Image gallery with lazy loading
 - **GoogleReviews** - Customer testimonials integration
 - **Footer** - Contact information and social links
-- **SecretPage** - Exclusive product collection showcase
+- **SecretPage** - Bold Collection store (Shopify products, cart and checkout)
+
+## 🛍️ Bold Collection store (Shopify)
+
+The `/secret` page is a Shopify-backed store: products, sizes and stock come from Shopify, customers fill a cart on the site and pay on Shopify's checkout (card, Apple Pay, Google Pay, MB WAY) with pickup at the salon. The site only uses the **public Storefront API token**; no Admin or payment keys belong in this repository.
+
+Design: `docs/superpowers/specs/2026-11-09-bold-collection-store-design.md`
+
+### One-time Shopify setup (store owner)
+
+1. Create the store. A free Shopify Partners development store is fine while building; switch to the **Basic** plan (or above) before launch.
+2. Create a collection with the handle **`bold-collection`** and add the products to it. For every variant turn **Track quantity on** and **Continue selling when out of stock off**. A starting import file is in `docs/shopify/bold-collection-products.csv` (fill in prices and quantities, then upload the photos from `roupas/` in the admin; products import as drafts).
+3. Settings → Shipping and delivery: enable **Local pickup** at Rua 9 de Abril, 99, Estoril and leave no shipping zones.
+4. Install the **Headless** sales channel, create a storefront and copy its **public Storefront access token**. Enable the `unauthenticated_read_product_inventory` permission (the site needs it to cap quantities at the stock left).
+5. Install an MB WAY payment app (e.g. **Mollie MB Way**) and connect its account; enable card payments with Shopify Payments.
+6. Install **Translate & Adapt**, publish EN, ES and RU, and translate product titles and descriptions.
+7. Configure the two environment variables below.
+
+### Environment variables
+
+| Variable | Example |
+|---|---|
+| `VITE_SHOPIFY_STORE_DOMAIN` | `bold-collection.myshopify.com` |
+| `VITE_SHOPIFY_STOREFRONT_TOKEN` | public Storefront access token |
+
+- Local development: copy `.env.example` to `.env.local` and fill it in (`*.local` is git-ignored).
+- Hostinger: add both variables to the build settings, then redeploy. Without them the store shows a message and a WhatsApp button instead of products.
+
+### Tests
+
+```bash
+npm test
+```
 
 ## 🌐 Browser Support
 

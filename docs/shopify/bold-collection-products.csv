@@ -1,0 +1,12 @@
+Handle,Title,Body (HTML),Vendor,Type,Tags,Published,Option1 Name,Option1 Value,Variant Inventory Tracker,Variant Inventory Qty,Variant Inventory Policy,Variant Price,Variant Requires Shipping,Image Src,Image Position,Status
+bone-creme,Boné Creme,,BoldMen's,HEADWEAR,bold-collection,TRUE,Title,Default Title,shopify,,deny,,TRUE,,,draft
+bone-preto-bordado,Boné Preto Bordado,,BoldMen's,HEADWEAR,bold-collection,TRUE,Title,Default Title,shopify,,deny,,TRUE,,,draft
+meias-bold,Meias Bold,,BoldMen's,ACCESSORIES,bold-collection,TRUE,Title,Default Title,shopify,,deny,,TRUE,,,draft
+casaco-creme,Casaco Creme,,BoldMen's,OUTERWEAR,bold-collection,TRUE,Tamanho,S,shopify,,deny,,TRUE,,,draft
+casaco-creme,,,,,,,,M,shopify,,deny,,TRUE,,,
+casaco-creme,,,,,,,,L,shopify,,deny,,TRUE,,,
+casaco-creme,,,,,,,,XL,shopify,,deny,,TRUE,,,
+casaco-preto,Casaco Preto,,BoldMen's,OUTERWEAR,bold-collection,TRUE,Tamanho,S,shopify,,deny,,TRUE,,,draft
+casaco-preto,,,,,,,,M,shopify,,deny,,TRUE,,,
+casaco-preto,,,,,,,,L,shopify,,deny,,TRUE,,,
+casaco-preto,,,,,,,,XL,shopify,,deny,,TRUE,,,

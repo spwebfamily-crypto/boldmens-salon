@@ -76,7 +76,7 @@ function CartDrawer() {
             className="absolute inset-y-0 right-0 flex w-full flex-col border-l border-neutral-200 bg-white text-neutral-900 dark:border-neutral-800 dark:bg-neutral-950 dark:text-white sm:max-w-md"
           >
             <header className="flex items-center justify-between border-b border-neutral-200 px-6 py-5 dark:border-neutral-800">
-              <h2 className="text-xs font-semibold uppercase tracking-[0.35em]">{t.store.cart}</h2>
+              <h2 className="text-xs font-semibold uppercase tracking-[0.35em] text-neutral-900 dark:text-white">{t.store.cart}</h2>
               <button
                 type="button"
                 onClick={close}
@@ -104,12 +104,12 @@ function CartDrawer() {
                         <div className="flex flex-1 flex-col gap-2">
                           <div className="flex items-start justify-between gap-3">
                             <div>
-                              <p className="text-sm font-semibold">{l.productName}</p>
+                              <p className="text-sm font-semibold text-neutral-900 dark:text-white">{l.productName}</p>
                               {l.size && (
                                 <p className="text-xs uppercase tracking-[0.2em] text-neutral-500 dark:text-neutral-400">{l.size}</p>
                               )}
                             </div>
-                            <p className="text-sm font-semibold">{formatPrice(l.linePrice, language)}</p>
+                            <p className="text-sm font-semibold text-neutral-900 dark:text-white">{formatPrice(l.linePrice, language)}</p>
                           </div>
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
@@ -162,7 +162,7 @@ function CartDrawer() {
             <footer className="space-y-4 border-t border-neutral-200 px-6 py-6 dark:border-neutral-800">
               <div className="flex items-center justify-between">
                 <span className="text-xs uppercase tracking-[0.3em] text-neutral-500 dark:text-neutral-400">{t.store.subtotal}</span>
-                <span className="text-base font-semibold">{cart ? formatPrice(cart.subtotal, language) : "—"}</span>
+                <span className="text-lg font-semibold text-neutral-900 dark:text-white">{cart ? formatPrice(cart.subtotal, language) : "—"}</span>
               </div>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">{t.store.pickupNote}</p>
               <button
