@@ -7,6 +7,7 @@ import WhatsAppButton from './components/WhatsAppButton';
 import { LanguageProvider } from './contexts/LanguageContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { CartProvider } from './contexts/CartContext';
+import CartDrawer from './components/store/CartDrawer';
 import { useTranslation } from './contexts/LanguageContext';
 
 const GoogleReviews = lazy(() => import('./components/GoogleReviews'));
@@ -44,6 +45,7 @@ function App() {
             <div className="min-h-screen bg-white dark:bg-neutral-950 text-ink dark:text-white transition-colors duration-300">
               <Navigation />
               <WhatsAppButton />
+              <CartDrawer />
               <main>
                 <Suspense fallback={<Loader />}>
                   <Routes>
