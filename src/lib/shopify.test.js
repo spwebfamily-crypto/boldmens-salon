@@ -35,7 +35,6 @@ const cartNode = {
   checkoutUrl: "https://shop.example.com/checkout/c1",
   totalQuantity: 1,
   cost: { subtotalAmount: { amount: "20.0", currencyCode: "EUR" } },
-  warnings: [],
   lines: { nodes: [] },
 };
 
@@ -112,7 +111,17 @@ describe("with a configured store", () => {
   });
 
   it("creates a cart for Portugal and returns the mapped cart", async () => {
-    fetch.mockReturnValue(respond({ data: { cartCreate: { cart: cartNode, userErrors: [] } } }));
+    fetch.mockReturnValue(
+      respond({
+        data: {
+          cartCreate: {
+            cart: cartNode,
+            userErrors: [],
+            warnings: [{ code: "MERCHANDISE_NOT_ENOUGH_STOCK", message: "low", target: "l1" }],
+          },
+        },
+      }),
+    );
 
     const cart = await createCart([{ merchandiseId: "v1", quantity: 1 }], "PT");
 
@@ -122,6 +131,36 @@ describe("with a configured store", () => {
       buyerIdentity: { countryCode: "PT" },
     });
     expect(cart.checkoutUrl).toBe("https://shop.example.com/checkout/c1");
+    expect(cart.warnings).toEqual([{ code: "MERCHANDISE_NOT_ENOUGH_STOCK", message: "low", target: "l1" }]);
+  });
+
+  it("never asks the Cart object for warnings (they only exist on mutation payloads)", async () => {
+    fetch.mockReturnValue(respond({ data: { cart: cartNode } }));
+    await getCart("cart1", "PT");
+    const cartSelection = lastRequest().body.query.match(/cart\(id: \$cartId\) \{([\s\S]*)\}\s*\}/)[1];
+    expect(cartSelection).not.toMatch(/warnings/);
+  });
+
+  it("returns no warnings when loading a cart", async () => {
+    fetch.mockReturnValue(respond({ data: { cart: cartNode } }));
+    const cart = await getCart("cart1", "PT");
+    expect(cart.warnings).toEqual([]);
+  });
+
+  it("reports a cart that no longer exists as missing_cart", async () => {
+    fetch.mockReturnValue(
+      respond({
+        data: {
+          cartLinesAdd: {
+            cart: null,
+            userErrors: [{ field: ["cartId"], message: "The specified cart does not exist.", code: "INVALID" }],
+            warnings: [],
+          },
+        },
+      }),
+    );
+    const error = await addCartLines("dead", [{ merchandiseId: "v1", quantity: 1 }], "PT").catch((e) => e);
+    expect(error.kind).toBe("missing_cart");
   });
 
   it("reports a user error when Shopify rejects a cart mutation", async () => {
@@ -138,7 +177,7 @@ describe("with a configured store", () => {
   it("sends the cart id and lines for add, update and remove", async () => {
     fetch.mockImplementation((_url, options) => {
       const op = JSON.parse(options.body).query.match(/(cartLines\w+)\(/)[1];
-      return respond({ data: { [op]: { cart: cartNode, userErrors: [] } } });
+      return respond({ data: { [op]: { cart: cartNode, userErrors: [], warnings: [] } } });
     });
 
     await addCartLines("cart1", [{ merchandiseId: "v1", quantity: 1 }], "PT");

@@ -9,7 +9,7 @@ export class ShopifyError extends Error {
   constructor(kind, message, details) {
     super(message);
     this.name = "ShopifyError";
-    this.kind = kind; // "config" | "network" | "graphql" | "user"
+    this.kind = kind; // "config" | "network" | "graphql" | "user" | "missing_cart"
     this.details = details;
   }
 }
@@ -29,7 +29,6 @@ const PRODUCT_FIELDS = `
 const CART_FIELDS = `
   id checkoutUrl totalQuantity
   cost { subtotalAmount { amount currencyCode } }
-  warnings { code message }
   lines(first: 50) {
     nodes {
       id quantity
@@ -87,14 +86,21 @@ async function storefrontFetch(query, variables) {
 
 async function cartMutation(field, signature, args, variables) {
   const query = `mutation ${field}(${signature}, $language: LanguageCode) ${CONTEXT} {
-    ${field}(${args}) { cart { ${CART_FIELDS} } userErrors { field message } }
+    ${field}(${args}) {
+      cart { ${CART_FIELDS} }
+      userErrors { field message code }
+      warnings { code message target }
+    }
   }`;
   const data = await storefrontFetch(query, variables);
-  const { cart, userErrors } = data[field];
+  const { cart, userErrors, warnings } = data[field];
   if (userErrors?.length) {
-    throw new ShopifyError("user", userErrors[0].message, userErrors);
+    // A completed or expired cart: Shopify answers with no cart and an error on the cartId field.
+    const missing = !cart && userErrors.some((e) => e.field?.includes("cartId"));
+    throw new ShopifyError(missing ? "missing_cart" : "user", userErrors[0].message, userErrors);
   }
-  return mapCart(cart);
+  // Warnings (e.g. not enough stock) only exist on mutation payloads, never on the Cart object.
+  return { ...mapCart(cart), warnings: warnings ?? [] };
 }
 
 export async function getCollectionProducts(language) {
