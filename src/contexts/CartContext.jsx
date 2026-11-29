@@ -41,21 +41,32 @@ export function CartProvider({ children }) {
   }, []);
 
   // Load the saved cart, and reload it whenever the language changes so line names follow it.
+  // Also reload when the page is restored from the back/forward cache (e.g. Back after checkout),
+  // so a cart that was just paid is dropped instead of shown again.
   useEffect(() => {
-    const id = cartIdRef.current;
-    if (!id) return undefined;
     let cancelled = false;
 
-    getCart(id, language)
-      .then((loaded) => {
-        if (!cancelled) applyCart(loaded);
-      })
-      .catch((err) => {
-        if (!cancelled && err.kind !== "config") setError(err);
-      });
+    const load = () => {
+      const id = cartIdRef.current;
+      if (!id) return;
+      getCart(id, language)
+        .then((loaded) => {
+          if (!cancelled) applyCart(loaded);
+        })
+        .catch((err) => {
+          if (!cancelled && err.kind !== "config") setError(err);
+        });
+    };
 
+    const onPageShow = (event) => {
+      if (event.persisted) load();
+    };
+
+    load();
+    window.addEventListener("pageshow", onPageShow);
     return () => {
       cancelled = true;
+      window.removeEventListener("pageshow", onPageShow);
     };
   }, [language, applyCart]);
 
@@ -67,7 +78,12 @@ export function CartProvider({ children }) {
         applyCart(await operation());
         return true;
       } catch (err) {
-        setError(err);
+        if (err.kind === "missing_cart") {
+          // The saved cart was completed or expired: start over with an empty cart, no error.
+          applyCart(null);
+        } else {
+          setError(err);
+        }
         return false;
       } finally {
         setBusy(false);
@@ -79,8 +95,16 @@ export function CartProvider({ children }) {
   const addLine = useCallback(
     async (variantId, quantity = 1) => {
       const lines = [{ merchandiseId: variantId, quantity }];
-      const id = cartIdRef.current;
-      const ok = await run(() => (id ? addCartLines(id, lines, language) : createCart(lines, language)));
+      const ok = await run(async () => {
+        const id = cartIdRef.current;
+        if (!id) return createCart(lines, language);
+        try {
+          return await addCartLines(id, lines, language);
+        } catch (err) {
+          if (err.kind === "missing_cart") return createCart(lines, language);
+          throw err;
+        }
+      });
       if (ok) setIsOpen(true);
       return ok;
     },
@@ -103,7 +127,10 @@ export function CartProvider({ children }) {
       cart,
       isOpen,
       open: () => setIsOpen(true),
-      close: () => setIsOpen(false),
+      close: () => {
+        setIsOpen(false);
+        setError(null);
+      },
       addLine,
       updateLine,
       removeLine,

@@ -139,6 +139,73 @@ describe("CartContext", () => {
     expect(api.isOpen).toBe(false);
   });
 
+  it("starts a new cart when the saved one no longer exists on add", async () => {
+    localStorage.setItem("boldCartId", "dead");
+    shopify.getCart.mockResolvedValue(cart("dead"));
+    shopify.addCartLines.mockRejectedValue(new shopify.ShopifyError("missing_cart", "gone"));
+    shopify.createCart.mockResolvedValue(cart("fresh"));
+    renderCart();
+    await waitFor(() => expect(api.cart?.id).toBe("dead"));
+
+    let ok;
+    await act(async () => {
+      ok = await api.addLine("v1");
+    });
+
+    expect(ok).toBe(true);
+    expect(shopify.createCart).toHaveBeenCalledWith([{ merchandiseId: "v1", quantity: 1 }], "PT");
+    expect(localStorage.getItem("boldCartId")).toBe("fresh");
+    expect(api.error).toBeNull();
+  });
+
+  it("empties the cart when changing a line of a cart that no longer exists", async () => {
+    localStorage.setItem("boldCartId", "dead");
+    shopify.getCart.mockResolvedValue(cart("dead"));
+    shopify.updateCartLines.mockRejectedValue(new shopify.ShopifyError("missing_cart", "gone"));
+    renderCart();
+    await waitFor(() => expect(api.cart?.id).toBe("dead"));
+
+    await act(async () => {
+      await api.updateLine("l1", 2);
+    });
+
+    expect(api.cart).toBeNull();
+    expect(localStorage.getItem("boldCartId")).toBeNull();
+    expect(api.error).toBeNull();
+  });
+
+  it("reloads the cart when the page comes back from the browser cache", async () => {
+    localStorage.setItem("boldCartId", "cart1");
+    shopify.getCart.mockResolvedValueOnce(cart()).mockResolvedValueOnce(null);
+    renderCart();
+    await waitFor(() => expect(api.cart?.id).toBe("cart1"));
+
+    await act(async () => {
+      const event = new Event("pageshow");
+      event.persisted = true;
+      window.dispatchEvent(event);
+    });
+
+    await waitFor(() => expect(api.cart).toBeNull());
+    expect(shopify.getCart).toHaveBeenCalledTimes(2);
+  });
+
+  it("clears a shown error when the drawer closes", async () => {
+    localStorage.setItem("boldCartId", "cart1");
+    shopify.getCart.mockResolvedValue(cart());
+    shopify.addCartLines.mockRejectedValue(new shopify.ShopifyError("network", "offline"));
+    renderCart();
+    await waitFor(() => expect(api.cart?.id).toBe("cart1"));
+    await act(async () => {
+      await api.addLine("v1");
+    });
+    expect(api.error).not.toBeNull();
+
+    act(() => api.close());
+
+    expect(api.error).toBeNull();
+  });
+
   it("still works when localStorage throws", async () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");
