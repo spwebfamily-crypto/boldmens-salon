@@ -1,4 +1,5 @@
 // @vitest-environment node
+/* global process */
 // Contract check against Shopify's public demo Storefront API (mock.shop).
 // Opt-in because it needs the internet: `npm run test:contract`.
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";

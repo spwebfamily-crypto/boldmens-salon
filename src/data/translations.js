@@ -143,6 +143,8 @@ export const translations = {
       button: "Em Breve",
     },
     store: {
+      outOfStock: "Este artigo esgotou entretanto e não foi adicionado.",
+      emptyCollection: "A coleção estará disponível em breve.",
       addToCart: "Adicionar ao carrinho",
       size: "Tamanho",
       chooseSize: "Escolha o tamanho",
@@ -398,6 +400,8 @@ export const translations = {
       button: "Coming Soon",
     },
     store: {
+      outOfStock: "This item just sold out and was not added.",
+      emptyCollection: "The collection will be available soon.",
       addToCart: "Add to cart",
       size: "Size",
       chooseSize: "Choose a size",
@@ -653,6 +657,8 @@ export const translations = {
       button: "Próximamente",
     },
     store: {
+      outOfStock: "Este artículo se ha agotado y no se añadió.",
+      emptyCollection: "La colección estará disponible pronto.",
       addToCart: "Añadir al carrito",
       size: "Talla",
       chooseSize: "Elige la talla",
@@ -908,6 +914,8 @@ export const translations = {
       button: "Скоро",
     },
     store: {
+      outOfStock: "Этот товар только что закончился и не был добавлен.",
+      emptyCollection: "Коллекция скоро будет доступна.",
       addToCart: "В корзину",
       size: "Размер",
       chooseSize: "Выберите размер",

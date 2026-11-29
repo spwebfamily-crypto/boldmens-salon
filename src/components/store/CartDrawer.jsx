@@ -1,59 +1,26 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "../../contexts/CartContext";
 import { useLanguage, useTranslation } from "../../contexts/LanguageContext";
 import { formatPrice } from "../../lib/storeMappers";
 import { redirectTo } from "../../lib/redirect";
-
-const FOCUSABLE = 'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
+import { useDialog } from "../../hooks/useDialog";
+import WhatsAppLink from "./WhatsAppLink";
 
 const pill =
   "flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200 text-sm text-neutral-700 transition hover:border-orange-500 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-200 disabled:hover:text-neutral-700 dark:border-neutral-700 dark:text-neutral-300";
-
-function useDialogBehaviour(isOpen, close, panelRef) {
-  useEffect(() => {
-    if (!isOpen) return undefined;
-
-    const onKeyDown = (e) => {
-      if (e.key === "Escape") {
-        close();
-        return;
-      }
-      if (e.key !== "Tab" || !panelRef.current) return;
-      const items = panelRef.current.querySelectorAll(FOCUSABLE);
-      if (!items.length) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", onKeyDown);
-    panelRef.current?.querySelector(FOCUSABLE)?.focus();
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [isOpen, close, panelRef]);
-}
 
 function CartDrawer() {
   const t = useTranslation();
   const { language } = useLanguage();
   const { cart, isOpen, close, updateLine, removeLine, busy, error } = useCart();
   const panelRef = useRef(null);
-  useDialogBehaviour(isOpen, close, panelRef);
+  useDialog(isOpen, close, panelRef);
 
   const lines = cart?.lines ?? [];
-  const lowStock = cart?.warnings.some((w) => w.code?.includes("NOT_ENOUGH_STOCK"));
+  const warningCodes = cart?.warnings.map((w) => w.code) ?? [];
+  const lowStock = warningCodes.includes("MERCHANDISE_NOT_ENOUGH_STOCK");
+  const soldOutWhileAdding = warningCodes.includes("MERCHANDISE_OUT_OF_STOCK");
 
   return (
     <AnimatePresence>
@@ -152,10 +119,14 @@ function CartDrawer() {
               )}
 
               {lowStock && <p className="mt-6 text-sm text-orange-600 dark:text-orange-400">{t.store.notEnoughStock}</p>}
+              {soldOutWhileAdding && (
+                <p className="mt-6 text-sm text-orange-600 dark:text-orange-400">{t.store.outOfStock}</p>
+              )}
               {error && (
-                <p className="mt-6 text-sm text-orange-600 dark:text-orange-400" role="alert">
-                  {t.store.cartError}
-                </p>
+                <div className="mt-6 space-y-4" role="alert">
+                  <p className="text-sm text-orange-600 dark:text-orange-400">{t.store.cartError}</p>
+                  <WhatsAppLink />
+                </div>
               )}
             </div>
 

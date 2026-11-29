@@ -26,8 +26,8 @@ function SecretPage() {
           <h1 className="text-5xl font-bold tracking-tighter text-neutral-900 dark:text-white md:text-8xl">BOLD COLLECTION</h1>
         </motion.div>
 
-        {loading || error ? (
-          <StoreStatus loading={loading} error={error} onRetry={retry} />
+        {loading || error || products.length === 0 ? (
+          <StoreStatus loading={loading} error={error} empty={products.length === 0} onRetry={retry} />
         ) : (
           <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
             {products.map((product, index) => (

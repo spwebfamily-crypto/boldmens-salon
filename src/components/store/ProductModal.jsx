@@ -1,15 +1,20 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { motion } from "framer-motion";
 import { useCart } from "../../contexts/CartContext";
 import { useTranslation } from "../../contexts/LanguageContext";
 import { formatPrice } from "../../lib/storeMappers";
 import { productShape } from "./productShape";
+import WhatsAppLink from "./WhatsAppLink";
+import { useDialog } from "../../hooks/useDialog";
 
 function ProductModal({ product, language, onClose }) {
   const t = useTranslation();
   const { addLine, busy } = useCart();
   const [imageIndex, setImageIndex] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const dialogRef = useRef(null);
+  useDialog(true, onClose, dialogRef);
   const [variantId, setVariantId] = useState(product.hasSizes ? null : product.variants[0]?.id ?? null);
 
   const selected = product.variants.find((v) => v.id === variantId);
@@ -18,12 +23,18 @@ function ProductModal({ product, language, onClose }) {
 
   const handleAdd = async () => {
     if (!selected) return;
+    setFailed(false);
     const ok = await addLine(selected.id);
     if (ok) onClose();
+    else setFailed(true);
   };
 
   return (
     <motion.div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={product.name}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -123,6 +134,13 @@ function ProductModal({ product, language, onClose }) {
           >
             {product.soldOut ? t.store.soldOut : t.store.addToCart}
           </button>
+
+          {failed && (
+            <div className="space-y-4" role="alert">
+              <p className="text-sm text-orange-400">{t.store.cartError}</p>
+              <WhatsAppLink />
+            </div>
+          )}
         </div>
       </motion.div>
     </motion.div>

@@ -1,9 +1,8 @@
 import PropTypes from "prop-types";
 import { useTranslation } from "../../contexts/LanguageContext";
+import WhatsAppLink from "./WhatsAppLink";
 
-const WHATSAPP_NUMBER = "351912074656";
-
-function StoreStatus({ loading, error, onRetry }) {
+function StoreStatus({ loading, error, empty = false, onRetry }) {
   const t = useTranslation();
 
   if (loading) {
@@ -20,13 +19,13 @@ function StoreStatus({ loading, error, onRetry }) {
     );
   }
 
-  if (!error) return null;
+  if (!error && !empty) return null;
 
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-6 py-16 text-center" role="alert">
-      <p className="text-neutral-700 dark:text-neutral-300">{t.store.loadError}</p>
+      <p className="text-neutral-700 dark:text-neutral-300">{error ? t.store.loadError : t.store.emptyCollection}</p>
       <div className="flex flex-col gap-3 sm:flex-row">
-        {error.kind !== "config" && (
+        {error && error.kind !== "config" && (
           <button
             type="button"
             onClick={onRetry}
@@ -35,14 +34,7 @@ function StoreStatus({ loading, error, onRetry }) {
             {t.store.retry}
           </button>
         )}
-        <a
-          href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(t.secret.whatsappMessage)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center rounded-full bg-orange-500 px-6 py-3 text-xs font-semibold uppercase tracking-[0.3em] text-white transition hover:bg-orange-600 hover:text-white dark:bg-orange-600 dark:hover:bg-orange-700"
-        >
-          {t.whatsappLabel}
-        </a>
+        <WhatsAppLink />
       </div>
     </div>
   );
@@ -51,6 +43,7 @@ function StoreStatus({ loading, error, onRetry }) {
 StoreStatus.propTypes = {
   loading: PropTypes.bool.isRequired,
   error: PropTypes.shape({ kind: PropTypes.string }),
+  empty: PropTypes.bool,
   onRetry: PropTypes.func.isRequired,
 };
 

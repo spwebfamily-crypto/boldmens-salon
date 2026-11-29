@@ -85,13 +85,29 @@ describe("ProductModal", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
-  it("stays open when adding fails", async () => {
+  it("stays open and offers WhatsApp when adding fails", async () => {
     addLine.mockResolvedValue(false);
     const onClose = renderModal(single);
 
     await userEvent.click(screen.getByRole("button", { name: "Adicionar ao carrinho" }));
 
     expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByText("Não foi possível atualizar o carrinho.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Falar no WhatsApp" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("https://wa.me/351912074656"),
+    );
+  });
+
+  it("is a modal dialog that takes focus and closes on Escape", async () => {
+    const onClose = renderModal(sized);
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalled();
   });
 
   it("shows the price in the page language", () => {

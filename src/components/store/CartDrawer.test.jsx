@@ -108,10 +108,53 @@ describe("CartDrawer", () => {
     expect(screen.getByText("Só restam as unidades indicadas deste artigo.")).toBeInTheDocument();
   });
 
-  it("shows a cart error", () => {
+  it("shows a cart error with a WhatsApp fallback", () => {
     mockCart({ error: { kind: "network" } });
     renderWith(<CartDrawer />);
     expect(screen.getByText("Não foi possível atualizar o carrinho.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Falar no WhatsApp" })).toBeInTheDocument();
+  });
+
+  it("explains when an item sold out while adding it", () => {
+    mockCart({ cart: cart({ warnings: [{ code: "MERCHANDISE_OUT_OF_STOCK", message: "out", target: "l9" }] }) });
+    renderWith(<CartDrawer />);
+    expect(screen.getByText("Este artigo esgotou entretanto e não foi adicionado.")).toBeInTheDocument();
+  });
+
+  it("gives focus back to what was focused before it opened", () => {
+    const api = mockCart({ isOpen: false });
+    const { rerender } = render(
+      <LanguageProvider>
+        <MemoryRouter initialEntries={["/secret"]}>
+          <button type="button">trigger</button>
+          <CartDrawer />
+        </MemoryRouter>
+      </LanguageProvider>,
+    );
+    const trigger = screen.getByRole("button", { name: "trigger" });
+    trigger.focus();
+
+    useCart.mockReturnValue({ ...api, isOpen: true });
+    rerender(
+      <LanguageProvider>
+        <MemoryRouter initialEntries={["/secret"]}>
+          <button type="button">trigger</button>
+          <CartDrawer />
+        </MemoryRouter>
+      </LanguageProvider>,
+    );
+    expect(trigger).not.toHaveFocus();
+
+    useCart.mockReturnValue({ ...api, isOpen: false });
+    rerender(
+      <LanguageProvider>
+        <MemoryRouter initialEntries={["/secret"]}>
+          <button type="button">trigger</button>
+          <CartDrawer />
+        </MemoryRouter>
+      </LanguageProvider>,
+    );
+    expect(trigger).toHaveFocus();
   });
 
   it("sends the customer to the Shopify checkout", async () => {
