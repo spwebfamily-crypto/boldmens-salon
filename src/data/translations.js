@@ -144,6 +144,15 @@ export const translations = {
       button: "Em Breve",
     },
     services: {
+      founder: {
+        tag: "Founder",
+        title: "Marcações com o Rafael Lima",
+        description: "O Rafael Lima, fundador da BoldMen's, atende com uma tabela própria. Estes valores aplicam-se apenas às marcações com ele.",
+        service: "Serviço",
+        duration: "Duração",
+        price: "Preço",
+        bookButton: "Agendar com o Rafael",
+      },
       itemsIncluded: "Itens inclusos",
       tag: "Serviços signature",
       title: "Técnicas tradicionais, precisão contemporânea e produtos autorais.",
@@ -163,14 +172,12 @@ export const translations = {
           title: 'Corte de cabelo',
           description: 'Descubra um visual feito sob medida através de uma consultoria que une seu estilo a uma curadoria especializada. Cada detalhe é pensado para valorizar sua identidade, proporcionando um corte de cabelo personalizado, moderno e elegante.',
           duration: '50 min',
-          price: '€19',
         },
         {
           id: 'combo-haircut-shave',
           title: 'Corte de cabelo & Barbear clássico',
           description: 'Desfrute de um cuidado completo com corte de cabelo personalizado e barbear clássico com toalha quente. Cada detalhe é finalizado com precisão, contornos feitos à navalha e acabamento elegante. Utilizamos produtos selecionados para valorizar seu estilo, respeitando sua personalidade.',
           duration: '1h 20min',
-          price: '€29',
           includedServices: [
             { name: 'Barbear clássico com toalha quente', duration: '30 min' },
             { name: 'Corte de cabelo', duration: '50 min' }
@@ -181,21 +188,18 @@ export const translations = {
           title: 'Sobrancelhas (navalha)',
           description: 'Aparo, Alinhamento e Finalização de Sobrancelhas.',
           duration: '15 min',
-          price: '€5',
         },
         {
           id: 'hot-towel-shave',
           title: 'Barbear clássico com toalha quente',
           description: 'Barbear Clássico com Navalha e Toalha Quente, seguido por uma Seleção de Produtos e Finalizado com Toalha Fria, Hidratante e Pós-Barba.',
           duration: '30 min',
-          price: '€16',
         },
         {
           id: 'detox-facial-fullshave',
           title: 'Detox facial + Barba fullshave',
           description: 'Tratamento completo de detox facial com black mask seguido de barbear clássico com toalha quente para uma experiência de cuidado total.',
           duration: '1h 10min',
-          price: '€31',
           includedServices: [
             { name: 'Detox facial com black mask', duration: '40 min' },
             { name: 'Barbear clássico com toalha quente', duration: '30 min' }
@@ -206,7 +210,6 @@ export const translations = {
           title: 'Sobrancelha (navalha) & Contornos',
           description: 'Aparo, Alinhamento e finalização de Sobrancelhas & Acabamentos de Cabelo.',
           duration: '30 min',
-          price: '€8',
           includedServices: [
             { name: 'Sobrancelhas (navalha)', duration: '15 min' },
             { name: 'Acabamentos de cabelos', duration: '15 min' }
@@ -217,7 +220,6 @@ export const translations = {
           title: 'Buzz cut & Barber clássico',
           description: 'Comece com um corte de cabelo usando o pente de sua escolha, seguido de um aparo de barba com toalha quente e acabamento preciso nos contornos com navalha. Finalizamos com estilização profissional e um toque de curadoria para valorizar seu visual único.',
           duration: '1h',
-          price: '€25',
           includedServices: [
             { name: 'Barbear clássico com toalha quente', duration: '30 min' },
             { name: 'Buzz cut (um pente por todo)', duration: '30 min' }
@@ -381,6 +383,15 @@ export const translations = {
       button: "Coming Soon",
     },
     services: {
+      founder: {
+        tag: "Founder",
+        title: "Bookings with Rafael Lima",
+        description: "Rafael Lima, BoldMen's founder, has his own price list. These prices apply only to appointments with him.",
+        service: "Service",
+        duration: "Duration",
+        price: "Price",
+        bookButton: "Book with Rafael",
+      },
       itemsIncluded: "Included items",
       tag: "Signature services",
       title: "Traditional techniques, contemporary precision and signature products.",
@@ -400,14 +411,12 @@ export const translations = {
           title: 'Haircut',
           description: 'Discover a tailor-made look through a consultation that aligns your style with expert curation. Every detail is designed to enhance your identity, delivering a personalized, modern and elegant haircut.',
           duration: '50 min',
-          price: '€19',
         },
         {
           id: 'combo-haircut-shave',
           title: 'Haircut & Classic shave',
           description: 'Enjoy complete care with a personalized haircut and a classic hot towel shave. Every detail is finished with precision, razor-sharp contours and an elegant finish. We use selected products to elevate your style while respecting your personality.',
           duration: '1h 20min',
-          price: '€29',
           includedServices: [
             { name: 'Classic hot towel shave', duration: '30 min' },
             { name: 'Haircut', duration: '50 min' }
@@ -418,21 +427,18 @@ export const translations = {
           title: 'Eyebrows (straight razor)',
           description: 'Trim, alignment and eyebrow finishing.',
           duration: '15 min',
-          price: '€5',
         },
         {
           id: 'hot-towel-shave',
           title: 'Classic hot towel shave',
           description: 'Classic straight razor shave with hot towel, followed by selected products and finished with a cold towel, moisturizer and aftershave.',
           duration: '30 min',
-          price: '€16',
         },
         {
           id: 'detox-facial-fullshave',
           title: 'Facial detox + Full shave',
           description: 'Complete facial detox treatment with black mask followed by a classic hot towel shave for a full care experience.',
           duration: '1h 10min',
-          price: '€31',
           includedServices: [
             { name: 'Facial detox with black mask', duration: '40 min' },
             { name: 'Classic hot towel shave', duration: '30 min' }
@@ -443,7 +449,6 @@ export const translations = {
           title: 'Eyebrows (straight razor) & Contours',
           description: 'Trim, alignment and finishing of eyebrows and hairline detailing.',
           duration: '30 min',
-          price: '€8',
           includedServices: [
             { name: 'Eyebrows (straight razor)', duration: '15 min' },
             { name: 'Hairline detailing', duration: '15 min' }
@@ -454,7 +459,6 @@ export const translations = {
           title: 'Buzz cut & Classic barber shave',
           description: 'Start with a haircut using your preferred guard, followed by a beard trim with hot towel and precise razor contour detailing. We finish with professional styling and curated touches to elevate your unique look.',
           duration: '1h',
-          price: '€25',
           includedServices: [
             { name: 'Classic hot towel shave', duration: '30 min' },
             { name: 'Buzz cut (single guard all over)', duration: '30 min' }
@@ -618,6 +622,15 @@ export const translations = {
       button: "Próximamente",
     },
     services: {
+      founder: {
+        tag: "Founder",
+        title: "Citas con Rafael Lima",
+        description: "Rafael Lima, fundador de BoldMen's, atiende con una tarifa propia. Estos precios se aplican solo a las citas con él.",
+        service: "Servicio",
+        duration: "Duración",
+        price: "Precio",
+        bookButton: "Reservar con Rafael",
+      },
       itemsIncluded: "Artículos incluidos",
       tag: "Servicios signature",
       title: "Técnicas tradicionales, precisión contemporánea y productos de autor.",
@@ -637,14 +650,12 @@ export const translations = {
           title: 'Corte de cabello',
           description: 'Descubre un look a medida a través de una consultoría que une tu estilo con una curaduría especializada. Cada detalle está pensado para resaltar tu identidad con un corte personalizado, moderno y elegante.',
           duration: '50 min',
-          price: '€19',
         },
         {
           id: 'combo-haircut-shave',
           title: 'Corte de cabello & Afeitado clásico',
           description: 'Disfruta de un cuidado completo con corte de cabello personalizado y afeitado clásico con toalla caliente. Cada detalle se finaliza con precisión, contornos a navaja y un acabado elegante. Usamos productos seleccionados para potenciar tu estilo y respetar tu personalidad.',
           duration: '1h 20min',
-          price: '€29',
           includedServices: [
             { name: 'Afeitado clásico con toalla caliente', duration: '30 min' },
             { name: 'Corte de cabello', duration: '50 min' }
@@ -655,21 +666,18 @@ export const translations = {
           title: 'Cejas (navaja)',
           description: 'Recorte, alineación y finalización de cejas.',
           duration: '15 min',
-          price: '€5',
         },
         {
           id: 'hot-towel-shave',
           title: 'Afeitado clásico con toalla caliente',
           description: 'Afeitado clásico con navaja y toalla caliente, seguido de una selección de productos y finalizado con toalla fría, hidratante y aftershave.',
           duration: '30 min',
-          price: '€16',
         },
         {
           id: 'detox-facial-fullshave',
           title: 'Detox facial + Barba fullshave',
           description: 'Tratamiento completo de detox facial con black mask, seguido de afeitado clásico con toalla caliente para una experiencia de cuidado total.',
           duration: '1h 10min',
-          price: '€31',
           includedServices: [
             { name: 'Detox facial con black mask', duration: '40 min' },
             { name: 'Afeitado clásico con toalla caliente', duration: '30 min' }
@@ -680,7 +688,6 @@ export const translations = {
           title: 'Cejas (navaja) & Contornos',
           description: 'Recorte, alineación y finalización de cejas y acabados de cabello.',
           duration: '30 min',
-          price: '€8',
           includedServices: [
             { name: 'Cejas (navaja)', duration: '15 min' },
             { name: 'Acabados de cabello', duration: '15 min' }
@@ -691,7 +698,6 @@ export const translations = {
           title: 'Buzz cut & Barber clásico',
           description: 'Empieza con un corte de cabello usando el peine de tu elección, seguido de arreglo de barba con toalla caliente y contornos precisos con navaja. Finalizamos con estilización profesional y una curaduría para potenciar tu look único.',
           duration: '1h',
-          price: '€25',
           includedServices: [
             { name: 'Afeitado clásico con toalla caliente', duration: '30 min' },
             { name: 'Buzz cut (un peine en todo)', duration: '30 min' }
@@ -855,6 +861,15 @@ export const translations = {
       button: "Скоро",
     },
     services: {
+      founder: {
+        tag: "Founder",
+        title: "Запись к Рафаэлю Лиме",
+        description: "У Рафаэля Лимы, основателя BoldMen's, свой прайс. Эти цены действуют только при записи к нему.",
+        service: "Услуга",
+        duration: "Длительность",
+        price: "Цена",
+        bookButton: "Записаться к Рафаэлю",
+      },
       itemsIncluded: "Входит в услугу",
       tag: "Авторские услуги",
       title: "Традиционные техники, современная точность и авторские продукты.",
@@ -874,14 +889,12 @@ export const translations = {
           title: 'Стрижка',
           description: 'Индивидуальная консультация и персональный стиль. Каждая деталь продумана, чтобы подчеркнуть вашу индивидуальность современным и элегантным образом.',
           duration: '50 мин',
-          price: '€19',
         },
         {
           id: 'combo-haircut-shave',
           title: 'Стрижка и классическое бритье',
           description: 'Полный уход: персональная стрижка и классическое бритье с горячим полотенцем. Точные контуры, аккуратная отделка и подобранные продукты для вашего стиля.',
           duration: '1h 20min',
-          price: '€29',
           includedServices: [
             { name: 'Классическое бритье с горячим полотенцем', duration: '30 мин' },
             { name: 'Стрижка', duration: '50 мин' }
@@ -892,21 +905,18 @@ export const translations = {
           title: 'Брови (опасная бритва)',
           description: 'Подравнивание, выравнивание и финиш бровей.',
           duration: '15 мин',
-          price: '€5',
         },
         {
           id: 'hot-towel-shave',
           title: 'Классическое бритье с горячим полотенцем',
           description: 'Классическое бритье опасной бритвой с горячим полотенцем, подбором продуктов и финалом с холодным полотенцем, увлажнением и aftershave.',
           duration: '30 мин',
-          price: '€16',
         },
         {
           id: 'detox-facial-fullshave',
           title: 'Детокс лица + Full shave',
           description: 'Полный детокс-уход за лицом с black mask, затем классическое бритье с горячим полотенцем для комплексного ухода.',
           duration: '1h 10min',
-          price: '€31',
           includedServices: [
             { name: 'Детокс лица с black mask', duration: '40 мин' },
             { name: 'Классическое бритье с горячим полотенцем', duration: '30 мин' }
@@ -917,7 +927,6 @@ export const translations = {
           title: 'Брови (опасная бритва) и контуры',
           description: 'Подравнивание, выравнивание и финал бровей, а также контуры прически.',
           duration: '30 мин',
-          price: '€8',
           includedServices: [
             { name: 'Брови (опасная бритва)', duration: '15 мин' },
             { name: 'Контуры прически', duration: '15 мин' }
@@ -928,7 +937,6 @@ export const translations = {
           title: 'Buzz cut и классическое бритье',
           description: 'Стрижка машинкой с выбранной насадкой, затем уход за бородой с горячим полотенцем и точные контуры бритвой. Финал с профессиональной укладкой и акцентом на ваш стиль.',
           duration: '1h',
-          price: '€25',
           includedServices: [
             { name: 'Классическое бритье с горячим полотенцем', duration: '30 мин' },
             { name: 'Buzz cut (одна насадка по всей голове)', duration: '30 мин' }

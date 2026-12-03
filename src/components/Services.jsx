@@ -2,7 +2,8 @@ import { useState } from "react";
 import PropTypes from "prop-types";
 import { motion, AnimatePresence } from "framer-motion";
 import Modal from "./Modal";
-import { useTranslation } from "../contexts/LanguageContext";
+import { useLanguage, useTranslation } from "../contexts/LanguageContext";
+import { SERVICE_PRICES, formatServicePrice } from "../data/servicePrices";
 
 const bookingUrl =
   "https://www.fresha.com/pt/a/boldmens-salon-estoril-rua-9-de-abril-99a-nat7n6mn/booking?allOffer=true&pId=832755&cartId=6344b719-9962-47ce-bf23-c346cbe5086b";
@@ -10,6 +11,12 @@ const bookingUrl =
 function Services({ items = [] }) {
   const [selectedService, setSelectedService] = useState(null);
   const t = useTranslation();
+  const { language } = useLanguage();
+  const priceOf = (id, tier = "team") => {
+    const amount = SERVICE_PRICES[id]?.[tier];
+    return amount === undefined ? "" : formatServicePrice(amount, language);
+  };
+  const founderItems = items.filter((service) => SERVICE_PRICES[service.id]?.founder !== undefined);
 
   return (
     <section id="servicos" className="py-24 md:py-32 bg-white transition-colors duration-300 dark:bg-neutral-950">
@@ -56,7 +63,7 @@ function Services({ items = [] }) {
                     {service.title}
                   </h3>
                   <div className="flex flex-col items-end gap-1">
-                    <span className="text-2xl font-bold text-orange-600 dark:text-orange-500">{service.price}</span>
+                    <span className="text-2xl font-bold text-orange-600 dark:text-orange-500">{priceOf(service.id)}</span>
                     <span className="text-xs text-neutral-500 dark:text-neutral-400">{service.duration}</span>
                   </div>
                 </div>
@@ -88,6 +95,56 @@ function Services({ items = [] }) {
             </article>
           ))}
         </div>
+        {founderItems.length > 0 && (
+          <div className="rounded-[32px] border border-neutral-200 bg-white p-6 sm:p-8 md:p-10 dark:border-neutral-800 dark:bg-neutral-900">
+            <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+              <div className="max-w-2xl space-y-3">
+                <span className="inline-flex items-center gap-3 text-xs uppercase tracking-[0.4em] text-orange-600 dark:text-orange-500">
+                  <span className="h-px w-8 bg-orange-500" />
+                  {t.services.founder.tag}
+                </span>
+                <h3 className="text-[clamp(1.5rem,2.2vw,2.25rem)] leading-tight text-neutral-900 dark:text-white">
+                  {t.services.founder.title}
+                </h3>
+                <p className="text-sm text-neutral-700 dark:text-neutral-300">{t.services.founder.description}</p>
+              </div>
+              <a
+                href={bookingUrl}
+                className="inline-flex items-center justify-center rounded-full border border-neutral-900 px-6 py-3 text-xs font-semibold uppercase tracking-[0.3em] text-neutral-900 transition hover:border-orange-500 hover:bg-orange-500 hover:text-white dark:border-neutral-700 dark:text-neutral-200"
+              >
+                {t.services.founder.bookButton}
+              </a>
+            </div>
+
+            <table className="mt-8 w-full text-left">
+              <thead>
+                <tr className="border-b border-neutral-200 text-xs uppercase tracking-[0.3em] text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+                  <th scope="col" className="pb-3 font-semibold">{t.services.founder.service}</th>
+                  <th scope="col" className="hidden pb-3 font-semibold sm:table-cell">{t.services.founder.duration}</th>
+                  <th scope="col" className="pb-3 text-right font-semibold">{t.services.founder.price}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {founderItems.map((service) => (
+                  <tr key={service.id} className="border-b border-neutral-100 last:border-0 dark:border-neutral-800/60">
+                    <th scope="row" className="py-4 pr-4 font-normal">
+                      <span className="block text-sm font-semibold uppercase tracking-wide text-neutral-900 dark:text-white">
+                        {service.title}
+                      </span>
+                      <span className="mt-1 block text-xs text-neutral-500 dark:text-neutral-400 sm:hidden">{service.duration}</span>
+                    </th>
+                    <td className="hidden py-4 pr-4 text-sm text-neutral-500 dark:text-neutral-400 sm:table-cell">
+                      {service.duration}
+                    </td>
+                    <td className="whitespace-nowrap py-4 text-right text-lg font-bold text-orange-600 dark:text-orange-500">
+                      {priceOf(service.id, "founder")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <AnimatePresence>
@@ -118,7 +175,7 @@ function Services({ items = [] }) {
                   </h3>
                 </div>
                 <p className="text-xl font-semibold text-neutral-900 dark:text-white">
-                  {selectedService.price}
+                  {priceOf(selectedService.id)}
                 </p>
               </motion.div>
               <div className="space-y-6">
@@ -181,7 +238,6 @@ Services.propTypes = {
       title: PropTypes.string.isRequired,
       description: PropTypes.string.isRequired,
       duration: PropTypes.string.isRequired,
-      price: PropTypes.string.isRequired,
     }),
   ),
 };
