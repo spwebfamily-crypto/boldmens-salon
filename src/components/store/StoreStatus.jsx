@@ -23,7 +23,7 @@ function StoreStatus({ loading, error, empty = false, onRetry }) {
 
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-6 py-16 text-center" role="alert">
-      <p className="text-neutral-700 dark:text-neutral-300">{error ? t.store.loadError : t.store.emptyCollection}</p>
+      <p className="text-neutral-700 dark:text-neutral-300">{error && error.kind !== "config" ? t.store.loadError : t.store.emptyCollection}</p>
       <div className="flex flex-col gap-3 sm:flex-row">
         {error && error.kind !== "config" && (
           <button

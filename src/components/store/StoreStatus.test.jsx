@@ -23,6 +23,12 @@ describe("StoreStatus", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
+  it("presents a store that is not configured yet as coming soon", () => {
+    renderStatus({ error: { kind: "config" } });
+    expect(screen.getByText("A coleção estará disponível em breve.")).toBeInTheDocument();
+    expect(screen.queryByText("Não foi possível carregar a coleção.")).not.toBeInTheDocument();
+  });
+
   it("hides retry for a configuration error but keeps WhatsApp", () => {
     renderStatus({ error: { kind: "config" } });
     expect(screen.queryByRole("button", { name: "Tentar novamente" })).not.toBeInTheDocument();
