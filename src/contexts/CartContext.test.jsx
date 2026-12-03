@@ -169,6 +169,44 @@ describe("CartContext", () => {
     await waitFor(() => expect(storeApi.getProducts.mock.calls.length).toBeGreaterThan(loadsBefore));
   });
 
+  it("remembers the unpaid order and offers it for replacement on the next checkout", async () => {
+    storeApi.createCheckout
+      .mockResolvedValueOnce({ reference: "BM-ABC123", url: "https://checkout.sumup.com/pay/x" })
+      .mockResolvedValueOnce({ reference: "BM-DEF456", url: "https://checkout.sumup.com/pay/y" });
+    renderCart();
+    act(() => {
+      api.addLine("bone-creme");
+    });
+    await waitFor(() => expect(api.cart?.lines.length).toBe(1));
+
+    await act(async () => {
+      await api.checkout(customer);
+    });
+    expect(localStorage.getItem("boldPendingOrder")).toBe("BM-ABC123");
+    expect(storeApi.createCheckout.mock.calls[0][0].replaceReference).toBeUndefined();
+
+    await act(async () => {
+      await api.checkout(customer);
+    });
+    expect(storeApi.createCheckout.mock.calls[1][0].replaceReference).toBe("BM-ABC123");
+    expect(localStorage.getItem("boldPendingOrder")).toBe("BM-DEF456");
+  });
+
+  it("allows at most 5 of one item even when more are in stock", async () => {
+    storeApi.getProducts.mockResolvedValue([
+      { ...products[0], variants: [{ ...products[0].variants[0], quantityAvailable: 50 }] },
+    ]);
+    renderCart();
+    act(() => {
+      api.addLine("bone-creme", 1);
+    });
+    await waitFor(() => expect(api.cart?.lines.length).toBe(1));
+    act(() => {
+      api.updateLine("bone-creme", 9);
+    });
+    expect(api.cart.lines[0].quantity).toBe(5);
+  });
+
   it("empties the cart after a paid order", async () => {
     renderCart();
     act(() => {

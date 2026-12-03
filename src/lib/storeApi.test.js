@@ -81,6 +81,19 @@ describe("createCheckout", () => {
   });
 });
 
+describe("createCheckout with a previous unpaid order", () => {
+  it("sends the reference so the server can free that reservation", async () => {
+    fetch.mockReturnValue(respond({ reference: "BM-NEW001", url: "https://checkout.sumup.com/pay/y" }));
+    await createCheckout({
+      lines: [{ variantId: "bone-creme", quantity: 1 }],
+      customer: { name: "Rui", email: "rui@example.test", phone: "+351 912 000 000" },
+      language: "PT",
+      replaceReference: "BM-ABC123",
+    });
+    expect(lastCall().body.replaceReference).toBe("BM-ABC123");
+  });
+});
+
 describe("getOrder", () => {
   it("reads an order's status by reference", async () => {
     fetch.mockReturnValue(respond({ reference: "BM-ABC123", status: "paid" }));

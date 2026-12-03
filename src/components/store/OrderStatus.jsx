@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { useSearchParams } from "react-router-dom";
 import { useCart } from "../../contexts/CartContext";
+import { forgetPendingOrder } from "../../lib/pendingOrder";
 import { useTranslation } from "../../contexts/LanguageContext";
 import { getOrder } from "../../lib/storeApi";
 
@@ -27,13 +28,20 @@ function OrderStatus({ pollMs = 2000 }) {
       let next = "pending";
       try {
         next = (await getOrder(reference)).status;
-      } catch {
-        // keep showing "pending" and try again
+      } catch (error) {
+        if (error?.kind === "user") next = "cancelled"; // unknown or invalid reference
+        // otherwise keep showing "pending" and try again
       }
       if (cancelled) return;
+      if (next === "paid") {
+        clear();
+        forgetPendingOrder(reference);
+      }
+      if (next === "pending") {
+        if (checks < MAX_CHECKS) timer = setTimeout(check, pollMs);
+        else next = "later"; // the email will confirm it
+      }
       setStatus(next);
-      if (next === "paid") clear();
-      if (next === "pending" && checks < MAX_CHECKS) timer = setTimeout(check, pollMs);
     };
 
     check();
@@ -45,12 +53,15 @@ function OrderStatus({ pollMs = 2000 }) {
 
   if (!reference || !status) return null;
 
-  const message =
-    status === "paid" ? t.store.orderPaid : status === "pending" ? t.store.orderPending : t.store.orderFailed;
+  const message = {
+    paid: t.store.orderPaid,
+    pending: t.store.orderPending,
+    later: t.store.orderLater,
+  }[status] ?? t.store.orderFailed;
   const accent =
     status === "paid"
       ? "border-orange-500"
-      : status === "pending"
+      : status === "pending" || status === "later"
         ? "border-neutral-300 dark:border-neutral-700"
         : "border-neutral-900 dark:border-neutral-500";
 

@@ -4,8 +4,10 @@ import { useLanguage } from "./LanguageContext";
 import { useProducts } from "../hooks/useProducts";
 import { createCheckout, StoreError } from "../lib/storeApi";
 import { redirectTo } from "../lib/redirect";
+import { readPendingOrder, savePendingOrder } from "../lib/pendingOrder";
 
 const CART_KEY = "boldCart";
+const MAX_PER_LINE = 5; // same limit as the server
 
 const CartContext = createContext(null);
 
@@ -83,7 +85,7 @@ export function CartProvider({ children }) {
   const setQuantity = useCallback(
     (variantId, quantity) => {
       const known = variants.get(variantId);
-      const max = known ? known.variant.quantityAvailable : Infinity;
+      const max = Math.min(MAX_PER_LINE, known ? known.variant.quantityAvailable : MAX_PER_LINE);
       const capped = Math.min(quantity, max);
       setError(capped < quantity ? new StoreError("stock", "Not enough stock", { variantId, quantityAvailable: max }) : null);
       setLines((prev) => {
@@ -119,14 +121,20 @@ export function CartProvider({ children }) {
       setBusy(true);
       setError(null);
       try {
-        const { url } = await createCheckout({
+        const { url, reference } = await createCheckout({
           lines: cart.lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })),
           customer,
           language,
+          replaceReference: readPendingOrder(),
         });
+        savePendingOrder(reference);
         redirectTo(url);
         return true;
       } catch (err) {
+        if (err.kind === "already_paid" && err.details?.reference) {
+          redirectTo(`/secret?order=${encodeURIComponent(err.details.reference)}`); // show the paid order
+          return false;
+        }
         setError(err);
         if (err.kind === "stock") retry(); // show the real stock again
         return false;

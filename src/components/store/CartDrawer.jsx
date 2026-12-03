@@ -157,7 +157,7 @@ function CartDrawer() {
                   </p>
                   <label className="block space-y-1">
                     <span className="text-xs text-neutral-500 dark:text-neutral-400">{t.store.name}</span>
-                    <input className={input} type="text" autoComplete="name" {...field("name")} />
+                    <input className={input} type="text" autoComplete="name" maxLength={120} {...field("name")} />
                   </label>
                   <label className="block space-y-1">
                     <span className="text-xs text-neutral-500 dark:text-neutral-400">{t.store.email}</span>

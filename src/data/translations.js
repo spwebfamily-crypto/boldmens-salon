@@ -143,6 +143,7 @@ export const translations = {
       button: "Em Breve",
     },
     store: {
+      orderLater: "Ainda não recebemos a confirmação do pagamento. Se o pagamento foi feito, vai receber um email com os detalhes — também pode falar connosco no WhatsApp.",
       contactTitle: "Os seus dados para o levantamento",
       name: "Nome",
       email: "Email",
@@ -421,6 +422,7 @@ export const translations = {
       button: "Coming Soon",
     },
     store: {
+      orderLater: "We haven't received the payment confirmation yet. If you paid, you'll get an email with the details — you can also message us on WhatsApp.",
       contactTitle: "Your details for pickup",
       name: "Name",
       email: "Email",
@@ -699,6 +701,7 @@ export const translations = {
       button: "Próximamente",
     },
     store: {
+      orderLater: "Aún no hemos recibido la confirmación del pago. Si has pagado, recibirás un email con los detalles — también puedes escribirnos por WhatsApp.",
       contactTitle: "Tus datos para la recogida",
       name: "Nombre",
       email: "Email",
@@ -977,6 +980,7 @@ export const translations = {
       button: "Скоро",
     },
     store: {
+      orderLater: "Мы ещё не получили подтверждение оплаты. Если вы оплатили, придёт письмо с подробностями — также можно написать нам в WhatsApp.",
       contactTitle: "Ваши данные для самовывоза",
       name: "Имя",
       email: "Email",

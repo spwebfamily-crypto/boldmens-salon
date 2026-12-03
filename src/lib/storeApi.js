@@ -39,11 +39,12 @@ export async function getProducts(language) {
   return body.products;
 }
 
-export function createCheckout({ lines, customer, language }) {
+// replaceReference: the buyer's own unpaid order (e.g. they left SumUp's page); the server frees it.
+export function createCheckout({ lines, customer, language, replaceReference }) {
   return request("/checkout.php", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ lines, customer, language }),
+    body: JSON.stringify({ lines, customer, language, replaceReference }),
   });
 }
 

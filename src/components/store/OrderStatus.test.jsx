@@ -7,7 +7,11 @@ import { getOrder } from "../../lib/storeApi";
 import OrderStatus from "./OrderStatus";
 
 vi.mock("../../contexts/CartContext", () => ({ useCart: vi.fn() }));
-vi.mock("../../lib/storeApi", () => ({ getOrder: vi.fn() }));
+vi.mock("../../lib/storeApi", async (importOriginal) => {
+  const actual = await importOriginal();
+  return { StoreError: actual.StoreError, getOrder: vi.fn() };
+});
+import { StoreError } from "../../lib/storeApi";
 
 let clear;
 
@@ -63,12 +67,27 @@ describe("OrderStatus", () => {
     expect(clear).not.toHaveBeenCalled();
   });
 
-  it("stops checking after a while if the payment stays pending", async () => {
+  it("stops checking after a while and says the email will confirm it", async () => {
     getOrder.mockResolvedValue({ reference: "BM-ABC123", status: "pending" });
     renderAt("/secret?order=BM-ABC123");
 
     await waitFor(() => expect(getOrder).toHaveBeenCalledTimes(15));
     await new Promise((r) => setTimeout(r, 60));
     expect(getOrder).toHaveBeenCalledTimes(15);
+    expect(screen.getByText(/Ainda não recebemos a confirmação/)).toBeInTheDocument();
+  });
+
+  it("treats an unknown order as not completed", async () => {
+    getOrder.mockRejectedValue(new StoreError("user", "Order not found", {}));
+    renderAt("/secret?order=BM-000000");
+    expect(await screen.findByText(/O pagamento não foi concluído/)).toBeInTheDocument();
+  });
+
+  it("forgets the saved unpaid order once it is paid", async () => {
+    localStorage.setItem("boldPendingOrder", "BM-ABC123");
+    getOrder.mockResolvedValue({ reference: "BM-ABC123", status: "paid" });
+    renderAt("/secret?order=BM-ABC123");
+    await screen.findByText(/Pagamento confirmado/);
+    expect(localStorage.getItem("boldPendingOrder")).toBeNull();
   });
 });
