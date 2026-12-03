@@ -145,6 +145,7 @@ export const translations = {
     },
     services: {
       founder: {
+        withFounder: "Com Rafael Lima · Founder",
         tag: "Founder",
         title: "Marcações com o Rafael Lima",
         description: "O Rafael Lima, fundador da BoldMen's, atende com uma tabela própria. Estes valores aplicam-se apenas às marcações com ele.",
@@ -384,6 +385,7 @@ export const translations = {
     },
     services: {
       founder: {
+        withFounder: "With Rafael Lima · Founder",
         tag: "Founder",
         title: "Bookings with Rafael Lima",
         description: "Rafael Lima, BoldMen's founder, has his own price list. These prices apply only to appointments with him.",
@@ -623,6 +625,7 @@ export const translations = {
     },
     services: {
       founder: {
+        withFounder: "Con Rafael Lima · Founder",
         tag: "Founder",
         title: "Citas con Rafael Lima",
         description: "Rafael Lima, fundador de BoldMen's, atiende con una tarifa propia. Estos precios se aplican solo a las citas con él.",
@@ -862,6 +865,7 @@ export const translations = {
     },
     services: {
       founder: {
+        withFounder: "С Рафаэлем Лимой · Founder",
         tag: "Founder",
         title: "Запись к Рафаэлю Лиме",
         description: "У Рафаэля Лимы, основателя BoldMen's, свой прайс. Эти цены действуют только при записи к нему.",

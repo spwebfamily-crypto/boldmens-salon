@@ -10,6 +10,12 @@ const bookingUrl =
 
 function Services({ items = [] }) {
   const [selectedService, setSelectedService] = useState(null);
+  const [selectedTier, setSelectedTier] = useState("team");
+  const openService = (service, tier = "team") => {
+    setSelectedTier(tier);
+    setSelectedService(service);
+  };
+  const isFounder = selectedTier === "founder";
   const t = useTranslation();
   const { language } = useLanguage();
   const priceOf = (id, tier = "team") => {
@@ -45,12 +51,12 @@ function Services({ items = [] }) {
           {items.map((service) => (
             <article
               key={service.id}
-              onClick={() => setSelectedService(service)}
+              onClick={() => openService(service)}
               onKeyDown={(e) => {
                 if (e.target.closest("a")) return;
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  setSelectedService(service);
+                  openService(service);
                 }
               }}
               role="button"
@@ -126,11 +132,22 @@ function Services({ items = [] }) {
               </thead>
               <tbody>
                 {founderItems.map((service) => (
-                  <tr key={service.id} className="border-b border-neutral-100 last:border-0 dark:border-neutral-800/60">
+                  <tr
+                    key={service.id}
+                    onClick={() => openService(service, "founder")}
+                    className="group cursor-pointer border-b border-neutral-100 transition last:border-0 hover:bg-orange-50/60 dark:border-neutral-800/60 dark:hover:bg-neutral-800/60"
+                  >
                     <th scope="row" className="py-4 pr-4 font-normal">
-                      <span className="block text-sm font-semibold uppercase tracking-wide text-neutral-900 dark:text-white">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openService(service, "founder");
+                        }}
+                        className="block text-left text-sm font-semibold uppercase tracking-wide text-neutral-900 transition group-hover:text-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:text-white dark:group-hover:text-orange-400"
+                      >
                         {service.title}
-                      </span>
+                      </button>
                       <span className="mt-1 block text-xs text-neutral-500 dark:text-neutral-400 sm:hidden">{service.duration}</span>
                     </th>
                     <td className="hidden py-4 pr-4 text-sm text-neutral-500 dark:text-neutral-400 sm:table-cell">
@@ -173,9 +190,14 @@ function Services({ items = [] }) {
                   <h3 className="mt-3 text-2xl font-semibold text-neutral-900 dark:text-white md:text-3xl">
                     {selectedService.title}
                   </h3>
+                  {isFounder && (
+                    <p className="mt-2 text-xs uppercase tracking-[0.3em] text-orange-600 dark:text-orange-400">
+                      {t.services.founder.withFounder}
+                    </p>
+                  )}
                 </div>
                 <p className="text-xl font-semibold text-neutral-900 dark:text-white">
-                  {priceOf(selectedService.id)}
+                  {priceOf(selectedService.id, selectedTier)}
                 </p>
               </motion.div>
               <div className="space-y-6">
@@ -220,7 +242,7 @@ function Services({ items = [] }) {
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                 >
-                  {t.services.bookNow}
+                  {isFounder ? t.services.founder.bookButton : t.services.bookNow}
                 </motion.a>
               </div>
             </motion.div>
