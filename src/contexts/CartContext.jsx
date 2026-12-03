@@ -1,125 +1,140 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import { useLanguage } from "./LanguageContext";
-import { getCart, createCart, addCartLines, updateCartLines, removeCartLines } from "../lib/shopify";
+import { useProducts } from "../hooks/useProducts";
+import { createCheckout, StoreError } from "../lib/storeApi";
+import { redirectTo } from "../lib/redirect";
 
-const CART_ID_KEY = "boldCartId";
+const CART_KEY = "boldCart";
 
 const CartContext = createContext(null);
 
 export const useCart = () => useContext(CartContext);
 
-function readCartId() {
+function readLines() {
   try {
-    return localStorage.getItem(CART_ID_KEY);
+    const saved = JSON.parse(localStorage.getItem(CART_KEY) ?? "[]");
+    return Array.isArray(saved)
+      ? saved.filter((l) => typeof l?.variantId === "string" && Number.isInteger(l.quantity) && l.quantity > 0)
+      : [];
   } catch {
-    return null;
+    return [];
   }
 }
 
-function writeCartId(id) {
+function writeLines(lines) {
   try {
-    if (id) localStorage.setItem(CART_ID_KEY, id);
-    else localStorage.removeItem(CART_ID_KEY);
+    localStorage.setItem(CART_KEY, JSON.stringify(lines));
   } catch {
     // storage unavailable (private mode); the cart still works for this visit
   }
 }
 
+// The cart lives in the browser as { variantId, quantity } lines. Names, prices, photos and stock
+// always come from the server catalog; the server re-prices everything again at checkout.
 export function CartProvider({ children }) {
   const { language } = useLanguage();
-  const [cart, setCart] = useState(null);
+  const [lines, setLines] = useState(readLines);
   const [isOpen, setIsOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const cartIdRef = useRef(readCartId());
+  const { products, retry } = useProducts(language, lines.length > 0 || isOpen);
 
-  const applyCart = useCallback((next) => {
-    cartIdRef.current = next?.id ?? null;
-    writeCartId(cartIdRef.current);
-    setCart(next);
-  }, []);
+  useEffect(() => writeLines(lines), [lines]);
 
-  // Load the saved cart, and reload it whenever the language changes so line names follow it.
-  // Also reload when the page is restored from the back/forward cache (e.g. Back after checkout),
-  // so a cart that was just paid is dropped instead of shown again.
-  useEffect(() => {
-    let cancelled = false;
+  const variants = useMemo(() => {
+    const map = new Map();
+    for (const product of products) {
+      for (const variant of product.variants) map.set(variant.id, { product, variant });
+    }
+    return map;
+  }, [products]);
 
-    const load = () => {
-      const id = cartIdRef.current;
-      if (!id) return;
-      getCart(id, language)
-        .then((loaded) => {
-          if (!cancelled) applyCart(loaded);
-        })
-        .catch((err) => {
-          if (!cancelled && err.kind !== "config") setError(err);
-        });
+  const cart = useMemo(() => {
+    const view = lines
+      .filter((line) => variants.has(line.variantId))
+      .map((line) => {
+        const { product, variant } = variants.get(line.variantId);
+        return {
+          id: line.variantId,
+          variantId: line.variantId,
+          quantity: line.quantity,
+          productName: product.name,
+          size: variant.size,
+          image: product.images[0] ?? null,
+          linePrice: { amount: variant.price.amount * line.quantity, currencyCode: variant.price.currencyCode },
+          quantityAvailable: variant.quantityAvailable,
+        };
+      });
+    if (view.length === 0) return null;
+    const warnings = [];
+    if (view.some((l) => l.quantityAvailable === 0)) warnings.push({ code: "MERCHANDISE_OUT_OF_STOCK" });
+    if (view.some((l) => l.quantityAvailable > 0 && l.quantity > l.quantityAvailable)) {
+      warnings.push({ code: "MERCHANDISE_NOT_ENOUGH_STOCK" });
+    }
+    return {
+      lines: view,
+      warnings,
+      totalQuantity: view.reduce((n, l) => n + l.quantity, 0),
+      subtotal: { amount: view.reduce((sum, l) => sum + l.linePrice.amount, 0), currencyCode: "EUR" },
     };
+  }, [lines, variants]);
 
-    const onPageShow = (event) => {
-      if (event.persisted) load();
-    };
+  const setQuantity = useCallback(
+    (variantId, quantity) => {
+      const known = variants.get(variantId);
+      const max = known ? known.variant.quantityAvailable : Infinity;
+      const capped = Math.min(quantity, max);
+      setError(capped < quantity ? new StoreError("stock", "Not enough stock", { variantId, quantityAvailable: max }) : null);
+      setLines((prev) => {
+        const rest = prev.filter((l) => l.variantId !== variantId);
+        if (capped <= 0) return rest;
+        const index = prev.findIndex((l) => l.variantId === variantId);
+        const next = [...rest];
+        next.splice(index === -1 ? next.length : index, 0, { variantId, quantity: capped });
+        return next;
+      });
+      return capped === quantity;
+    },
+    [variants],
+  );
 
-    load();
-    window.addEventListener("pageshow", onPageShow);
-    return () => {
-      cancelled = true;
-      window.removeEventListener("pageshow", onPageShow);
-    };
-  }, [language, applyCart]);
+  const addLine = useCallback(
+    (variantId, quantity = 1) => {
+      const current = lines.find((l) => l.variantId === variantId)?.quantity ?? 0;
+      const ok = setQuantity(variantId, current + quantity);
+      setIsOpen(true);
+      return ok;
+    },
+    [lines, setQuantity],
+  );
 
-  const run = useCallback(
-    async (operation) => {
+  const updateLine = useCallback((variantId, quantity) => setQuantity(variantId, quantity), [setQuantity]);
+  const removeLine = useCallback((variantId) => setQuantity(variantId, 0), [setQuantity]);
+  const clear = useCallback(() => setLines([]), []);
+
+  const checkout = useCallback(
+    async (customer) => {
+      if (!cart) return false;
       setBusy(true);
       setError(null);
       try {
-        applyCart(await operation());
+        const { url } = await createCheckout({
+          lines: cart.lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })),
+          customer,
+          language,
+        });
+        redirectTo(url);
         return true;
       } catch (err) {
-        if (err.kind === "missing_cart") {
-          // The saved cart was completed or expired: start over with an empty cart, no error.
-          applyCart(null);
-        } else {
-          setError(err);
-        }
+        setError(err);
+        if (err.kind === "stock") retry(); // show the real stock again
         return false;
       } finally {
         setBusy(false);
       }
     },
-    [applyCart],
-  );
-
-  const addLine = useCallback(
-    async (variantId, quantity = 1) => {
-      const lines = [{ merchandiseId: variantId, quantity }];
-      const ok = await run(async () => {
-        const id = cartIdRef.current;
-        if (!id) return createCart(lines, language);
-        try {
-          return await addCartLines(id, lines, language);
-        } catch (err) {
-          if (err.kind === "missing_cart") return createCart(lines, language);
-          throw err;
-        }
-      });
-      if (ok) setIsOpen(true);
-      return ok;
-    },
-    [run, language],
-  );
-
-  const removeLine = useCallback(
-    (lineId) => run(() => removeCartLines(cartIdRef.current, [lineId], language)),
-    [run, language],
-  );
-
-  const updateLine = useCallback(
-    (lineId, quantity) =>
-      quantity <= 0 ? removeLine(lineId) : run(() => updateCartLines(cartIdRef.current, [{ id: lineId, quantity }], language)),
-    [run, removeLine, language],
+    [cart, language, retry],
   );
 
   const value = useMemo(
@@ -134,11 +149,13 @@ export function CartProvider({ children }) {
       addLine,
       updateLine,
       removeLine,
+      checkout,
+      clear,
       busy,
       error,
       clearError: () => setError(null),
     }),
-    [cart, isOpen, addLine, updateLine, removeLine, busy, error],
+    [cart, isOpen, addLine, updateLine, removeLine, checkout, clear, busy, error],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -1,11 +1,16 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "../../contexts/CartContext";
 import { useLanguage, useTranslation } from "../../contexts/LanguageContext";
 import { formatPrice } from "../../lib/storeMappers";
-import { redirectTo } from "../../lib/redirect";
 import { useDialog } from "../../hooks/useDialog";
 import WhatsAppLink from "./WhatsAppLink";
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE = /^\+?[0-9 ()-]{6,25}$/; // same rule as the server
+
+const input =
+  "w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-orange-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white";
 
 const pill =
   "flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200 text-sm text-neutral-700 transition hover:border-orange-500 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-200 disabled:hover:text-neutral-700 dark:border-neutral-700 dark:text-neutral-300";
@@ -13,8 +18,25 @@ const pill =
 function CartDrawer() {
   const t = useTranslation();
   const { language } = useLanguage();
-  const { cart, isOpen, close, updateLine, removeLine, busy, error } = useCart();
+  const { cart, isOpen, close, updateLine, removeLine, checkout, busy, error } = useCart();
   const panelRef = useRef(null);
+  const [customer, setCustomer] = useState({ name: "", email: "", phone: "" });
+  const [showInvalid, setShowInvalid] = useState(false);
+  const valid = customer.name.trim() !== "" && EMAIL.test(customer.email.trim()) && PHONE.test(customer.phone.trim());
+  const field = (key) => ({
+    value: customer[key],
+    onChange: (e) => setCustomer((c) => ({ ...c, [key]: e.target.value })),
+  });
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (!valid) {
+      setShowInvalid(true);
+      return;
+    }
+    setShowInvalid(false);
+    checkout({ name: customer.name.trim(), email: customer.email.trim(), phone: customer.phone.trim() });
+  };
   useDialog(isOpen, close, panelRef);
 
   const lines = cart?.lines ?? [];
@@ -128,6 +150,30 @@ function CartDrawer() {
                   <WhatsAppLink />
                 </div>
               )}
+              {lines.length > 0 && (
+                <form id="checkout-form" noValidate onSubmit={submit} className="mt-8 space-y-3">
+                  <p className="text-xs font-semibold uppercase tracking-[0.3em] text-neutral-900 dark:text-white">
+                    {t.store.contactTitle}
+                  </p>
+                  <label className="block space-y-1">
+                    <span className="text-xs text-neutral-500 dark:text-neutral-400">{t.store.name}</span>
+                    <input className={input} type="text" autoComplete="name" {...field("name")} />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs text-neutral-500 dark:text-neutral-400">{t.store.email}</span>
+                    <input className={input} type="email" autoComplete="email" inputMode="email" {...field("email")} />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs text-neutral-500 dark:text-neutral-400">{t.store.phone}</span>
+                    <input className={input} type="tel" autoComplete="tel" inputMode="tel" {...field("phone")} />
+                  </label>
+                  {showInvalid && !valid && (
+                    <p className="text-sm text-orange-600 dark:text-orange-400" role="alert">
+                      {t.store.contactRequired}
+                    </p>
+                  )}
+                </form>
+              )}
             </div>
 
             <footer className="space-y-4 border-t border-neutral-200 px-6 py-6 dark:border-neutral-800">
@@ -136,10 +182,11 @@ function CartDrawer() {
                 <span className="text-lg font-semibold text-neutral-900 dark:text-white">{cart ? formatPrice(cart.subtotal, language) : "—"}</span>
               </div>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">{t.store.pickupNote}</p>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">{t.store.paySecure}</p>
               <button
-                type="button"
+                type="submit"
+                form="checkout-form"
                 disabled={busy || lines.length === 0}
-                onClick={() => redirectTo(cart.checkoutUrl)}
                 className="flex w-full items-center justify-center rounded-full bg-orange-500 py-4 text-xs font-semibold uppercase tracking-[0.3em] text-white transition hover:bg-orange-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 dark:bg-orange-600 dark:hover:bg-orange-700"
               >
                 {t.store.checkout}
