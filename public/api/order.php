@@ -25,6 +25,10 @@ if ($order['status'] === 'pending' && $order['sumup_checkout_id']) {
     }
 }
 
+if ($order['status'] === 'paid' && $order['notified_at'] === null) {
+    notify_paid_order($pdo, (int) $order['id']); // retry an email that did not go out
+}
+
 json_response(200, [
     'reference' => $order['reference'],
     'status' => $order['status'],

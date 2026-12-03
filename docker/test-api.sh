@@ -24,7 +24,9 @@ qty() { sql "SELECT quantity FROM variants WHERE variant_id='$1'"; }
 stub_set() { web "curl -s -X POST 'http://localhost/__sumup/_set?id=$1&status=$2' >/dev/null"; }
 webhook() { BODY=$(printf '{"event_type":"CHECKOUT_STATUS_CHANGED","id":"%s"}' "$1"); post /api/webhook.php "$BODY"; }
 # buy VARIANT QTY [EXTRA_LINE_JSON] — JSON is built with printf so the shell never brace-expands it
-buy() { BODY=$(printf '{"lines":[{"variantId":"%s","quantity":%s%s}],%s}' "$1" "$2" "${3:-}" "$customer"); post /api/checkout.php "$BODY"; }
+buy() { BODY=$(printf '{"lines":[{"variantId":"%s","quantity":%s%s}],%s%s}' "$1" "$2" "${3:-}" "$customer" "${4:-}"); post /api/checkout.php "$BODY"; }
+clear_pending() { sql "UPDATE orders SET status='cancelled' WHERE status='pending'"; }
+mails() { web "grep -c \"$1\" /tmp/mail.log || true"; }
 
 echo "waiting for the database..."
 for i in $(seq 1 30); do sql "SELECT 1" >/dev/null 2>&1 && break; sleep 2; done
@@ -70,6 +72,15 @@ check "salon email sent" "$(web "grep -c 'Nova encomenda paga' /tmp/mail.log")" 
 check "customer email sent" "$(web "grep -c 'Obrigado pela sua compra' /tmp/mail.log")" "1"
 webhook "$CO1" >/dev/null
 check "duplicate webhook sends no second email" "$(web "grep -c 'Nova encomenda paga' /tmp/mail.log")" "1"
+check "order is marked as notified" "$(sql "SELECT notified_at IS NOT NULL FROM orders WHERE reference='$REF1'")" "1"
+EXP=$(sql "SELECT DATE_FORMAT(expires_at, '%Y-%m-%dT%H:%i:%sZ') FROM orders WHERE reference='$REF1'")
+check "SumUp closes 5 minutes before the reservation ends" "$(python3 -c "import json,datetime as d; v=json.load(open('$WORK/last.json'))['valid_until']; f=lambda x: d.datetime.strptime(x,'%Y-%m-%dT%H:%M:%SZ'); print(int((f('$EXP')-f(v)).total_seconds()))")" "300"
+
+echo "email retry"
+sql "UPDATE orders SET notified_at=NULL WHERE reference='$REF1'"
+curl -s "$BASE/api/order.php?ref=$REF1" >/dev/null
+check "unsent order email is retried" "$(web "grep -c 'Nova encomenda paga' /tmp/mail.log")" "2"
+check "retried email marks the order notified" "$(sql "SELECT notified_at IS NOT NULL FROM orders WHERE reference='$REF1'")" "1"
 
 echo "checkout -> failed"
 buy casaco-preto-m 1 >/dev/null
@@ -93,6 +104,56 @@ buy casaco-preto-m 1 >/dev/null
 REF4=$(json "d['reference']" < $WORK/body.json)
 stub_set "$(checkout_id "$REF4")" PAID
 check "order page confirms with SumUp" "$(curl -s "$BASE/api/order.php?ref=$REF4" | json "d['status']")" "paid"
+
+echo "paid, webhook missed, reservation time runs out"
+clear_pending
+sql "UPDATE variants SET quantity=2 WHERE variant_id='casaco-preto-m'"
+buy casaco-preto-m 1 >/dev/null
+REF5=$(json "d['reference']" < $WORK/body.json)
+stub_set "$(checkout_id "$REF5")" PAID
+sql "UPDATE orders SET expires_at = UTC_TIMESTAMP() - INTERVAL 1 MINUTE WHERE reference='$REF5'"
+curl -s "$BASE/api/catalog.php" >/dev/null
+check "expiry asks SumUp first and keeps the paid order" "$(order_status "$REF5")" "paid"
+check "paid stock is not put back on sale" "$(qty casaco-preto-m)" "1"
+
+echo "late payment after the unit was resold"
+clear_pending
+sql "UPDATE variants SET quantity=1 WHERE variant_id='casaco-preto-m'"
+buy casaco-preto-m 1 >/dev/null
+REF6=$(json "d['reference']" < $WORK/body.json)
+CO6=$(checkout_id "$REF6")
+sql "UPDATE orders SET expires_at = UTC_TIMESTAMP() - INTERVAL 1 MINUTE WHERE reference='$REF6'"
+buy casaco-preto-m 1 >/dev/null
+check "the unit was resold" "$(qty casaco-preto-m)" "0"
+stub_set "$CO6" PAID
+check "late webhook is accepted" "$(webhook "$CO6")" "204"
+check "late payment is recorded as paid" "$(order_status "$REF6")" "paid"
+check "stock goes negative to show the oversell" "$(qty casaco-preto-m)" "-1"
+check "salon is warned to check stock" "$(mails 'ATENÇÃO')" "1"
+
+echo "abandoned payment, buying again"
+clear_pending
+sql "UPDATE variants SET quantity=1 WHERE variant_id='bone-preto'; UPDATE variants SET price_cents=2500 WHERE variant_id='bone-preto'"
+buy bone-preto 1 >/dev/null
+REF7=$(json "d['reference']" < $WORK/body.json)
+check "same customer can retry with their own reservation" "$(buy bone-preto 1 '' ",\"replaceReference\":\"$REF7\"")" "200"
+check "the abandoned order is cancelled" "$(order_status "$REF7")" "cancelled"
+check "the retry holds the unit" "$(qty bone-preto)" "0"
+REF8=$(json "d['reference']" < $WORK/body.json)
+OTHER=$(printf '{"lines":[{"variantId":"bone-preto","quantity":1}],"customer":{"name":"Outro","email":"outro@example.test","phone":"+351 913 000 000"},"language":"PT","replaceReference":"%s"}' "$REF8")
+check "someone else cannot cancel that reservation" "$(post /api/checkout.php "$OTHER")" "409"
+check "their reservation stays" "$(order_status "$REF8")" "pending"
+
+echo "abuse limits"
+clear_pending
+sql "UPDATE variants SET quantity=50 WHERE variant_id='meias-bold'; UPDATE variants SET price_cents=1200 WHERE variant_id='meias-bold'"
+PLAIN=$(printf '{"lines":[{"variantId":"meias-bold","quantity":1}],%s}' "$customer")
+check "only JSON requests are accepted" "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: text/plain' -d "$PLAIN" "$BASE/api/checkout.php")" "415"
+check "at most 5 of one item per order" "$(buy meias-bold 6)" "400"
+buy meias-bold 1 >/dev/null
+buy meias-bold 1 >/dev/null
+check "a third open order from the same customer is refused" "$(buy meias-bold 1)" "429"
+clear_pending
 
 echo "SumUp down"
 sql "UPDATE variants SET quantity=1 WHERE variant_id='bone-creme'"

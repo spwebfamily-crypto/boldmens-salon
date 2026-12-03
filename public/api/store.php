@@ -33,8 +33,11 @@ function sumup_request(string $method, string $path, ?array $body = null): array
     return [$status, json_decode((string) $response, true) ?? []];
 }
 
-/** Create a hosted SumUp checkout for an order. Returns the checkout (id, hosted_checkout_url, ...). */
-function sumup_create_checkout(array $order, string $expiresAtUtc): array
+/**
+ * Create a hosted SumUp checkout for an order. SumUp stops accepting payment at $validUntilUtc,
+ * which is a few minutes before our reservation ends.
+ */
+function sumup_create_checkout(array $order, string $validUntilUtc): array
 {
     $c = config();
     $site = rtrim($c['site_url'], '/');
@@ -46,8 +49,7 @@ function sumup_create_checkout(array $order, string $expiresAtUtc): array
         'description' => "BoldMen's Salon — " . $order['reference'],
         'return_url' => $site . '/api/webhook.php',
         'redirect_url' => $site . '/secret?order=' . rawurlencode($order['reference']),
-        // The reservation expires at the same moment, so a late payment is impossible.
-        'valid_until' => gmdate('Y-m-d\TH:i:s\Z', strtotime($expiresAtUtc . ' UTC')),
+        'valid_until' => gmdate('Y-m-d\TH:i:s\Z', strtotime($validUntilUtc . ' UTC')),
         'hosted_checkout' => ['enabled' => true],
     ]);
     if ($status < 200 || $status >= 300 || empty($body['hosted_checkout_url']) || empty($body['id'])) {
@@ -82,9 +84,17 @@ function order_lines(PDO $pdo, int $orderId): array
     return $stmt->fetchAll();
 }
 
+/** True when SumUp's checkout is the one we created for this order, for the same money. */
+function checkout_matches_order(array $order, array $checkout): bool
+{
+    return ($checkout['checkout_reference'] ?? null) === $order['reference']
+        && strtoupper((string) ($checkout['currency'] ?? '')) === 'EUR'
+        && (int) round(((float) ($checkout['amount'] ?? -1)) * 100) === (int) $order['amount_cents'];
+}
+
 /**
- * Bring an order in line with its SumUp checkout. Idempotent: emails are sent only by the
- * request that actually moves the order to "paid".
+ * Bring an order in line with its SumUp checkout. Idempotent. A payment that arrives after its
+ * reservation was released is still recorded (stock may go negative) and flagged for the salon.
  */
 function sync_order_with_checkout(PDO $pdo, array $order, array $checkout): array
 {
@@ -92,6 +102,10 @@ function sync_order_with_checkout(PDO $pdo, array $order, array $checkout): arra
     $orderId = (int) $order['id'];
 
     if ($status === 'PAID') {
+        if (!checkout_matches_order($order, $checkout)) {
+            error_log('boldmens: SumUp checkout does not match order ' . $order['reference'] . ': ' . json_encode($checkout));
+            return find_order($pdo, 'reference', $order['reference']);
+        }
         $pdo->beginTransaction();
         try {
             $current = $pdo->prepare('SELECT status FROM orders WHERE id = ? FOR UPDATE');
@@ -103,21 +117,21 @@ function sync_order_with_checkout(PDO $pdo, array $order, array $checkout): arra
                     // Stock was already given back; take it again so the counts stay true.
                     $pdo->prepare(
                         'UPDATE variants v JOIN order_lines l ON l.variant_id = v.variant_id
-                         SET v.quantity = v.quantity - l.quantity WHERE l.order_id = ?'
+                         SET v.quantity = v.quantity - CAST(l.quantity AS SIGNED) WHERE l.order_id = ?'
                     )->execute([$orderId]);
                 }
-                $pdo->prepare("UPDATE orders SET status = 'paid', paid_at = UTC_TIMESTAMP(), transaction_code = ? WHERE id = ?")
-                    ->execute([$checkout['transaction_code'] ?? null, $orderId]);
-                $pdo->commit();
-                $paid = find_order($pdo, 'reference', $order['reference']);
-                send_order_emails($paid, order_lines($pdo, $orderId), $lateAfterRelease);
-                return $paid;
+                $pdo->prepare(
+                    "UPDATE orders SET status = 'paid', paid_at = UTC_TIMESTAMP(), transaction_code = ?, stock_warning = ? WHERE id = ?"
+                )->execute([$checkout['transaction_code'] ?? null, $lateAfterRelease ? 1 : 0, $orderId]);
             }
             $pdo->commit();
         } catch (Throwable $e) {
-            $pdo->rollBack();
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             throw $e;
         }
+        notify_paid_order($pdo, $orderId);
     } elseif ($status === 'FAILED' || $status === 'EXPIRED') {
         cancel_order($pdo, $orderId, $status === 'FAILED' ? 'cancelled' : 'expired');
     }
@@ -125,7 +139,60 @@ function sync_order_with_checkout(PDO $pdo, array $order, array $checkout): arra
     return find_order($pdo, 'reference', $order['reference']);
 }
 
-function send_order_emails(array $order, array $lines, bool $stockWarning): void
+/**
+ * When a reservation runs out, ask SumUp before giving the stock back: a paid order whose
+ * webhook never arrived must not be voided. Runs on every request (no cron) and never fails it.
+ */
+function release_expired_reservations(PDO $pdo): void
+{
+    try {
+        $expired = $pdo->query(
+            "SELECT * FROM orders WHERE status = 'pending' AND expires_at < UTC_TIMESTAMP()"
+        )->fetchAll();
+        foreach ($expired as $order) {
+            if ($order['sumup_checkout_id']) {
+                try {
+                    $checkout = sumup_get_checkout($order['sumup_checkout_id']);
+                    if (($checkout['status'] ?? '') === 'PAID') {
+                        sync_order_with_checkout($pdo, $order, $checkout);
+                        continue;
+                    }
+                } catch (Throwable $e) {
+                    $graceEnds = strtotime($order['expires_at'] . ' UTC') + SUMUP_UNREACHABLE_GRACE_MINUTES * 60;
+                    if (time() < $graceEnds) {
+                        error_log('boldmens: SumUp unreachable, keeping ' . $order['reference'] . ': ' . $e->getMessage());
+                        continue; // try again on a later request
+                    }
+                }
+            }
+            cancel_order($pdo, (int) $order['id'], 'expired');
+        }
+    } catch (Throwable $e) {
+        error_log('boldmens release: ' . $e->getMessage());
+    }
+}
+
+/** Send the paid-order emails once; retried on later requests until the salon email goes out. */
+function notify_paid_order(PDO $pdo, int $orderId): void
+{
+    $stmt = $pdo->prepare("SELECT * FROM orders WHERE id = ? AND status = 'paid' AND notified_at IS NULL");
+    $stmt->execute([$orderId]);
+    $order = $stmt->fetch();
+    if (!$order) {
+        return;
+    }
+    try {
+        if (send_order_emails($order, order_lines($pdo, $orderId))) {
+            $pdo->prepare('UPDATE orders SET notified_at = UTC_TIMESTAMP() WHERE id = ? AND notified_at IS NULL')
+                ->execute([$orderId]);
+        }
+    } catch (Throwable $e) {
+        error_log('boldmens notify ' . $order['reference'] . ': ' . $e->getMessage());
+    }
+}
+
+/** @return bool whether the salon email was accepted for delivery */
+function send_order_emails(array $order, array $lines): bool
 {
     $c = config();
     $index = variant_index();
@@ -140,7 +207,7 @@ function send_order_emails(array $order, array $lines, bool $stockWarning): void
 
     $salonBody = implode("\n", array_filter([
         'Nova encomenda paga — levantamento no salão.',
-        $stockWarning ? 'ATENÇÃO: o pagamento chegou depois de a reserva expirar. Confirme o stock destes artigos.' : null,
+        $order['stock_warning'] ? 'ATENÇÃO: o pagamento chegou depois de a reserva expirar e o artigo pode já ter sido vendido. Confirme o stock.' : null,
         '',
         'Referência: ' . $order['reference'],
         'Código SumUp: ' . ($order['transaction_code'] ?? '—'),
@@ -160,24 +227,30 @@ function send_order_emails(array $order, array $lines, bool $stockWarning): void
         'RU' => ['Заказ подтверждён — BoldMen\'s Salon', "Спасибо за покупку!\n\nНомер заказа: %s\n%s\nИтого: %s\n\nСамовывоз из салона: Rua 9 de Abril 99A, 2765-609 São Pedro do Estoril.\nЧасы работы: пн–пт 10:00–19:00, сб 09:00–16:00.\nМы сообщим, когда заказ будет готов (обычно в течение 24 ч)."],
     ][$language] ?? null;
 
-    send_mail($c['order_email_to'], 'Nova encomenda ' . $order['reference'] . ' (' . $total . ')', $salonBody);
+    // The salon can answer the customer straight from its inbox.
+    $salonOk = send_mail($c['order_email_to'], 'Nova encomenda ' . $order['reference'] . ' (' . $total . ')', $salonBody, $order['customer_email']);
     if ($customer) {
-        send_mail($order['customer_email'], $customer[0], sprintf($customer[1], $order['reference'], implode("\n", $items), $total));
+        send_mail($order['customer_email'], $customer[0], sprintf($customer[1], $order['reference'], implode("\n", $items), $total), $c['order_email_to']);
     }
+    return $salonOk;
 }
 
-function send_mail(string $to, string $subject, string $body): void
+function send_mail(string $to, string $subject, string $body, string $replyTo): bool
 {
     $c = config();
+    $from = $c['order_email_from'];
     $headers = implode("\r\n", [
-        'From: BoldMen\'s Salon <' . $c['order_email_from'] . '>',
-        'Reply-To: ' . $c['order_email_to'],
+        'From: BoldMen\'s Salon <' . $from . '>',
+        'Reply-To: ' . $replyTo,
         'MIME-Version: 1.0',
         'Content-Type: text/plain; charset=UTF-8',
         'Content-Transfer-Encoding: 8bit',
     ]);
     $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
-    if (!@mail($to, $encodedSubject, $body, $headers)) {
+    // The envelope sender (-f) matches From, so SPF/DMARC line up on the shop's own domain.
+    $ok = @mail($to, $encodedSubject, $body, $headers, '-f' . $from);
+    if (!$ok) {
         error_log('boldmens mail failed to ' . $to . ': ' . $subject);
     }
+    return $ok;
 }

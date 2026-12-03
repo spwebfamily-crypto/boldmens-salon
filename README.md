@@ -71,11 +71,16 @@ Design: `docs/superpowers/specs/2026-12-03-sumup-store-design.md`
 1. Databases → **MySQL** → create a database and a user; note name, user and password.
 2. phpMyAdmin → select the database → **Import** → `public/api/schema.sql`.
 3. In the `variants` table set **`price_cents`** (e.g. 25,00 € = `2500`) and **`quantity`** for each item you sell. Items left at `0` price are hidden.
+   - `quantity` means **free to sell right now**. Units in open payments and units already paid but not yet collected are already taken out of it, so when you count the shelf, subtract the paid orders still waiting for pickup.
 4. Emails → create a mailbox for sending (e.g. `loja@your-domain`).
-5. File Manager → the folder **above** `public_html` (your home folder) → create **`boldmens-config.php`** from `public/api/config.example.php` with the SumUp key, merchant code, site URL, database details and the two email addresses.
-6. Deploy the site build as usual; the `api/` and `loja/` folders go with it.
+5. File Manager → the folder **directly above** `public_html` → create **`boldmens-config.php`** from `public/api/config.example.php` with the SumUp key, merchant code, site URL, database details and the two email addresses.
+   - `site_url` must be the exact address the site opens on (with or without `www`, always `https`); SumUp's payment notifications do not follow redirects.
+6. Advanced → PHP Configuration → **PHP 8.1 or newer** (8.3 recommended).
+7. Deploy the site build as usual; the `api/` and `loja/` folders go with it.
+8. Check that the private files are protected: opening `https://your-domain/api/bootstrap.php` must show **403 Forbidden**.
+9. Test with the SumUp **sandbox** key first (one paid order, one declined card, one abandoned payment), then switch to the live key.
 
-Day to day: change prices and stock in phpMyAdmin (`variants`); see orders in the `orders` table and in your email.
+Day to day: change prices and stock in phpMyAdmin (`variants`); see orders in the `orders` table and in your email. An order email that says **ATENÇÃO** means a payment arrived after its reservation had expired: check the stock of that item.
 
 ### Local development
 

@@ -76,3 +76,14 @@ The owner chose SumUp over Shopify: no monthly fee (pay-as-you-go online fee per
 
 ## Left to the builder
 Exact error copy, polling interval on the return page, email wording, order reference format (short, readable, unique).
+
+## Changes after the independent review (2026-12-03)
+
+- **Payment window vs reservation:** SumUp's `valid_until` is 20 min; the stock is held 25 min.
+- **Expiry asks SumUp first:** a pending order is only released after SumUp says it is not paid; if SumUp cannot be reached, the reservation is kept for up to 2 h more.
+- **Late payment after resale:** recorded as paid with stock allowed to go negative (`order_lines.quantity` is signed), `stock_warning` set and an "ATENÇÃO" line in the salon email.
+- **Emails until sent:** `notified_at` is set only when the salon email is accepted; `order.php` and the webhook retry otherwise. Envelope sender `-f` = `order_email_from`; the salon email's Reply-To is the customer.
+- **PAID is checked:** the checkout's reference, currency and amount must match the order before it is marked paid.
+- **Abandoned payment:** the browser keeps the last unpaid reference and sends it as `replaceReference`; the server frees it only if the email matches and SumUp says it is not paid (if it is paid, the buyer is sent to that order's page).
+- **Abuse limits:** JSON-only requests (415 otherwise), at most 5 units per item, at most 2 open orders per customer (email or phone) and 5 per IP (429).
+- **Return page:** an unknown reference shows "not completed"; after ~30 s still pending it says the email will confirm.

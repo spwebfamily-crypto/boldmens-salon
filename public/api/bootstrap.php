@@ -2,8 +2,19 @@
 // Shared setup for the store API. Never served directly (see .htaccess).
 declare(strict_types=1);
 
-const ORDER_TTL_MINUTES = 30;
+// SumUp stops accepting payment after PAYMENT_WINDOW_MINUTES; we keep the stock a little
+// longer so a payment finishing at the last second never meets released stock.
+const PAYMENT_WINDOW_MINUTES = 20;
+const RESERVATION_GRACE_MINUTES = 5;
+// If SumUp cannot be reached when a reservation ends, keep it this long before giving up.
+const SUMUP_UNREACHABLE_GRACE_MINUTES = 120;
+const MAX_UNITS_PER_LINE = 5;
+const MAX_OPEN_ORDERS_PER_CUSTOMER = 2;
+const MAX_OPEN_ORDERS_PER_IP = 5;
 const LANGUAGES = ['PT', 'EN', 'ES', 'RU'];
+
+// Floats such as 19.99 must reach SumUp as 19.99, whatever the host's php.ini says.
+ini_set('serialize_precision', '-1');
 
 /**
  * Private configuration. On Hostinger it lives in the home folder, two levels above
@@ -66,6 +77,11 @@ function require_method(string $method): void
 
 function read_json_body(): array
 {
+    // JSON only: a cross-site form or text/plain POST cannot reach the checkout.
+    $type = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0]));
+    if ($type !== 'application/json') {
+        json_error(415, 'user', 'Expected application/json');
+    }
     $raw = file_get_contents('php://input') ?: '';
     $data = json_decode($raw, true);
     if (!is_array($data)) {
@@ -102,19 +118,6 @@ function variant_index(): array
     return $index;
 }
 
-/**
- * Give back the stock of pending orders whose reservation ran out. Runs on every request,
- * so no cron job is needed. Each order is claimed with a conditional UPDATE, so two
- * concurrent requests never restore the same order twice.
- */
-function release_expired_reservations(PDO $pdo): void
-{
-    $expired = $pdo->query("SELECT id FROM orders WHERE status = 'pending' AND expires_at < UTC_TIMESTAMP()")->fetchAll();
-    foreach ($expired as $row) {
-        cancel_order($pdo, (int) $row['id'], 'expired');
-    }
-}
-
 /** Move a pending order to a final non-paid status and restore its stock. Idempotent. */
 function cancel_order(PDO $pdo, int $orderId, string $status): bool
 {
@@ -128,15 +131,22 @@ function cancel_order(PDO $pdo, int $orderId, string $status): bool
         }
         $restore = $pdo->prepare(
             'UPDATE variants v JOIN order_lines l ON l.variant_id = v.variant_id
-             SET v.quantity = v.quantity + l.quantity WHERE l.order_id = ?'
+             SET v.quantity = v.quantity + CAST(l.quantity AS SIGNED) WHERE l.order_id = ?'
         );
         $restore->execute([$orderId]);
         $pdo->commit();
         return true;
     } catch (Throwable $e) {
-        $pdo->rollBack();
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         throw $e;
     }
+}
+
+function client_ip(): string
+{
+    return substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
 }
 
 function format_euros(int $cents): string
