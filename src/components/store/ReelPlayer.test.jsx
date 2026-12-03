@@ -65,6 +65,20 @@ describe("ReelPlayer", () => {
     expect(video().loop).toBe(true);
   });
 
+  it("pauses and resumes when the video itself is tapped", async () => {
+    renderPlayer({});
+    await waitFor(() => expect(play).toHaveBeenCalled());
+
+    fireEvent.click(video());
+    expect(pause).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Reproduzir" })).toBeInTheDocument();
+
+    play.mockClear();
+    fireEvent.click(video());
+    await waitFor(() => expect(play).toHaveBeenCalled());
+    expect(screen.getByRole("button", { name: "Pausar" })).toBeInTheDocument();
+  });
+
   it("acts as a button to reopen the video when compact", () => {
     const onExpand = vi.fn();
     renderPlayer({ compact: true, onExpand });

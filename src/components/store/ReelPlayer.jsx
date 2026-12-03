@@ -65,14 +65,24 @@ function ReelPlayer({ active, reducedMotion, compact = false, onExpand }) {
     );
   }
 
+  const togglePlay = () => setIntent(playing ? "pause" : "play");
+
   return (
-    <div className="relative aspect-[9/16] w-full overflow-hidden rounded-[32px] bg-neutral-900 shadow-2xl">
+    // Tapping the frame toggles playback (the natural gesture on phones); the round button
+    // below does the same for keyboard and screen-reader users.
+    <div
+      onClick={togglePlay}
+      className="relative aspect-[9/16] w-full cursor-pointer overflow-hidden rounded-[32px] bg-neutral-900 shadow-2xl"
+    >
       {video}
       <div className="absolute inset-x-4 bottom-4 flex items-center justify-between">
         <button
           type="button"
           className={control}
-          onClick={() => setIntent(playing ? "pause" : "play")}
+          onClick={(e) => {
+            e.stopPropagation();
+            togglePlay();
+          }}
           aria-label={playing ? t.store.reel.pause : t.store.reel.play}
         >
           {playing ? (
@@ -88,7 +98,10 @@ function ReelPlayer({ active, reducedMotion, compact = false, onExpand }) {
         <button
           type="button"
           className={control}
-          onClick={() => setMuted((m) => !m)}
+          onClick={(e) => {
+            e.stopPropagation();
+            setMuted((m) => !m);
+          }}
           aria-pressed={!muted}
           aria-label={muted ? t.store.reel.soundOn : t.store.reel.soundOff}
         >
