@@ -21,8 +21,11 @@ function SecretPage() {
 
   return (
     <div className="min-h-screen bg-neutral-50 pt-20 dark:bg-black">
-      <ReelReveal>
+      {/* Coming back from SumUp: the payment result comes first, above the reel. */}
+      <div className="container mx-auto max-w-7xl px-4">
         <OrderStatus />
+      </div>
+      <ReelReveal>
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}

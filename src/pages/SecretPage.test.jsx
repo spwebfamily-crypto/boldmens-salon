@@ -6,6 +6,7 @@ import { useProducts } from "../hooks/useProducts";
 import SecretPage from "./SecretPage";
 
 vi.mock("../hooks/useProducts", () => ({ useProducts: vi.fn() }));
+vi.mock("../lib/storeApi", () => ({ getOrder: vi.fn().mockResolvedValue({ reference: "BM-ABC123", status: "paid" }) }));
 vi.mock("../contexts/CartContext", () => ({ useCart: () => ({ addLine: vi.fn(), busy: false, clear: vi.fn() }) }));
 
 const eur = (amount) => ({ amount, currencyCode: "EUR" });
@@ -31,11 +32,11 @@ function stubMatchMedia({ reducedMotion = false, desktop = false } = {}) {
   }));
 }
 
-function renderPage(products) {
+function renderPage(products, path = "/secret") {
   useProducts.mockReturnValue({ products, loading: false, error: null, retry: vi.fn() });
   return render(
     <LanguageProvider>
-      <MemoryRouter initialEntries={["/secret"]}>
+      <MemoryRouter initialEntries={[path]}>
         <SecretPage />
       </MemoryRouter>
     </LanguageProvider>,
@@ -84,6 +85,14 @@ describe("SecretPage", () => {
     fireEvent.click(screen.getByText("Boné Creme"));
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("shows the payment result above the reel when coming back from SumUp", async () => {
+    renderPage([product("bone-creme", "Boné Creme")], "/secret?order=BM-ABC123");
+
+    const banner = await screen.findByRole("status");
+    const video = document.querySelector("video");
+    expect(banner.compareDocumentPosition(video) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("does not autoplay the reel with reduced motion", () => {
