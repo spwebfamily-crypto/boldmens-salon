@@ -29,7 +29,8 @@ if ($path === '/__sumup/_fail') {
     $save();
     exit(json_encode(['ok' => true]));
 }
-if (($_SERVER['HTTP_AUTHORIZATION'] ?? '') !== 'Bearer test-key') {
+$headers = array_change_key_case(getallheaders(), CASE_LOWER);
+if (($headers['authorization'] ?? '') !== 'Bearer test-key') {
     http_response_code(401);
     exit(json_encode(['error_code' => 'NOT_AUTHORIZED']));
 }
