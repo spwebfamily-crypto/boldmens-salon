@@ -4,12 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { LanguageProvider } from "../../contexts/LanguageContext";
 import { useCart } from "../../contexts/CartContext";
-import { redirectTo } from "../../lib/redirect";
 import CartDrawer from "./CartDrawer";
 import CartButton from "./CartButton";
 
 vi.mock("../../contexts/CartContext", () => ({ useCart: vi.fn() }));
-vi.mock("../../lib/redirect", () => ({ redirectTo: vi.fn() }));
 
 const eur = (amount) => ({ amount, currencyCode: "EUR" });
 
@@ -45,6 +43,7 @@ function mockCart(overrides = {}) {
     close: vi.fn(),
     updateLine: vi.fn().mockResolvedValue(true),
     removeLine: vi.fn().mockResolvedValue(true),
+    checkout: vi.fn().mockResolvedValue(true),
     busy: false,
     error: null,
     ...overrides,
@@ -102,7 +101,7 @@ describe("CartDrawer", () => {
     expect(api.removeLine).toHaveBeenCalledWith("l1");
   });
 
-  it("explains a Shopify stock warning", () => {
+  it("explains a stock warning", () => {
     mockCart({ cart: cart({ warnings: [{ code: "MERCHANDISE_NOT_ENOUGH_STOCK", message: "low" }] }) });
     renderWith(<CartDrawer />);
     expect(screen.getByText("Só restam as unidades indicadas deste artigo.")).toBeInTheDocument();
@@ -157,13 +156,33 @@ describe("CartDrawer", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it("sends the customer to the Shopify checkout", async () => {
-    mockCart();
+  it("collects the contact details and starts the SumUp payment", async () => {
+    const api = mockCart();
     renderWith(<CartDrawer />);
 
+    await userEvent.type(screen.getByLabelText("Nome"), "Rui Costa");
+    await userEvent.type(screen.getByLabelText("Email"), "rui@example.test");
+    await userEvent.type(screen.getByLabelText("Telefone"), "+351 912 000 000");
     await userEvent.click(screen.getByRole("button", { name: "Finalizar compra" }));
 
-    expect(redirectTo).toHaveBeenCalledWith("https://shop.example.com/checkout/c1");
+    expect(api.checkout).toHaveBeenCalledWith({ name: "Rui Costa", email: "rui@example.test", phone: "+351 912 000 000" });
+  });
+
+  it("asks for valid contact details before paying", async () => {
+    const api = mockCart();
+    renderWith(<CartDrawer />);
+
+    await userEvent.type(screen.getByLabelText("Email"), "not-an-email");
+    await userEvent.click(screen.getByRole("button", { name: "Finalizar compra" }));
+
+    expect(api.checkout).not.toHaveBeenCalled();
+    expect(screen.getByText("Preencha o nome, um email válido e o telefone.")).toBeInTheDocument();
+  });
+
+  it("tells the customer they pay securely on SumUp", () => {
+    mockCart();
+    renderWith(<CartDrawer />);
+    expect(screen.getByText("Pagamento seguro na SumUp: cartão, Apple Pay ou Google Pay.")).toBeInTheDocument();
   });
 
   it("shows the empty state and blocks checkout without a cart", () => {

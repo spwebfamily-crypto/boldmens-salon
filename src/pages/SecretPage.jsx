@@ -7,6 +7,7 @@ import ProductModal from "../components/store/ProductModal";
 import StoreStatus from "../components/store/StoreStatus";
 import FeaturedCard from "../components/store/FeaturedCard";
 import ReelReveal from "../components/store/ReelReveal";
+import OrderStatus from "../components/store/OrderStatus";
 import { splitFeatured } from "../lib/featured";
 
 function SecretPage() {
@@ -20,6 +21,10 @@ function SecretPage() {
 
   return (
     <div className="min-h-screen bg-neutral-50 pt-20 dark:bg-black">
+      {/* Coming back from SumUp: the payment result comes first, above the reel. */}
+      <div className="container mx-auto max-w-7xl px-4">
+        <OrderStatus />
+      </div>
       <ReelReveal>
         <motion.div
           initial={{ opacity: 0, y: 20 }}

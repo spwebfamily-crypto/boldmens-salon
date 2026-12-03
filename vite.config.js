@@ -22,6 +22,10 @@ export default defineConfig({
     setupFiles: './src/test/setup.js',
   },
   server: {
+    // Local development: the store API runs in Docker (docker/compose.yml) on port 8090.
+    proxy: {
+      '/api': 'http://localhost:8090',
+    },
     hmr: {
       overlay: false,
     },

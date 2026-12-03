@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# SumUp store private config (never commit)
+boldmens-config.php

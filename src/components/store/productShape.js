@@ -2,7 +2,7 @@ import PropTypes from "prop-types";
 
 const money = PropTypes.shape({ amount: PropTypes.number.isRequired, currencyCode: PropTypes.string.isRequired });
 
-// Shape produced by mapProduct in src/lib/storeMappers.js.
+// Product shape returned by the store API (public/api/catalog.php).
 export const productShape = PropTypes.shape({
   id: PropTypes.string.isRequired,
   name: PropTypes.string.isRequired,

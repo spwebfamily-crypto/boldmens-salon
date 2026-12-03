@@ -47,44 +47,57 @@ boldmens-salon/
 - **Gallery** - Image gallery with lazy loading
 - **GoogleReviews** - Customer testimonials integration
 - **Footer** - Contact information and social links
-- **SecretPage** - Bold Collection store (Shopify products, cart and checkout)
+- **SecretPage** - Bold Collection store (cart, SumUp checkout, pickup at the salon)
 
-## 🛍️ Bold Collection store (Shopify)
+## 🛍️ Bold Collection store (SumUp)
 
-The `/secret` page is a Shopify-backed store: products, sizes and stock come from Shopify, customers fill a cart on the site and pay on Shopify's checkout (card, Apple Pay, Google Pay, MB WAY) with pickup at the salon. The site only uses the **public Storefront API token**; no Admin or payment keys belong in this repository.
+The `/secret` page is a small store: customers fill a cart on the site, leave their name, email and phone, and pay on **SumUp's secure payment page** (card, Apple Pay, Google Pay). Orders are **picked up at the salon**. MB WAY is not available through SumUp online.
 
-Design: `docs/superpowers/specs/2026-11-09-bold-collection-store-design.md`
+- The site talks to a small **PHP API** in `public/api/` (it ships inside the build as `/api/*.php` and runs on Hostinger's normal PHP hosting).
+- **Prices and stock** live in a MySQL database; product names, sizes and photos live in `public/api/catalog-data.php` and `public/loja/`.
+- The **SumUp secret key** stays in a private config file outside `public_html`; it never goes into the site code or this repository.
+- When SumUp confirms a payment, the salon and the customer get an email; stock that is not paid within 30 minutes returns automatically.
 
-### One-time Shopify setup (store owner)
+Design: `docs/superpowers/specs/2026-12-03-sumup-store-design.md`
 
-1. Create the store. A free Shopify Partners development store is fine while building; switch to the **Basic** plan (or above) before launch.
-2. Create a collection with the handle **`bold-collection`** and add the products to it. For every variant turn **Track quantity on** and **Continue selling when out of stock off**. A starting import file is in `docs/shopify/bold-collection-products.csv` (fill in prices and quantities, then upload each product's photos from `docs/shopify/photos/<handle>/` in their numbered order: the first photo is the card image and the second is shown on hover). Products import as **Draft**: set each one to **Active** when it is ready, or it will not appear on the site.
-3. Settings → Shipping and delivery: enable **Local pickup** at Rua 9 de Abril, 99, Estoril and leave no shipping zones.
-4. Install the **Headless** sales channel, create a storefront and copy its **public Storefront access token**. Enable the `unauthenticated_read_product_inventory` permission (the site needs it to cap quantities at the stock left). Then make the `bold-collection` collection and its products **available on the Headless channel** (product → Sales channels); otherwise the store shows "available soon" instead of products.
-5. Install an MB WAY payment app (e.g. **Mollie MB Way**) and connect its account; enable card payments with Shopify Payments.
-6. Install **Translate & Adapt**, publish EN, ES and RU, and translate product titles and descriptions.
-7. Configure the two environment variables below.
+### One-time setup
 
-### Environment variables
+**SumUp** (me.sumup.com)
+1. Settings → For Developers → **API Keys** → create a key and copy it (it is shown only once).
+2. Note your **merchant code**.
+3. To test first, create a **sandbox** (Settings → For Developers → Sandboxes) and use its own key and merchant code. Test card: `4200 0000 0000 0091`, any future date, any CVV.
 
-| Variable | Example |
-|---|---|
-| `VITE_SHOPIFY_STORE_DOMAIN` | `bold-collection.myshopify.com` |
-| `VITE_SHOPIFY_STOREFRONT_TOKEN` | public Storefront access token |
+**Hostinger** (hPanel)
+1. Databases → **MySQL** → create a database and a user; note name, user and password.
+2. phpMyAdmin → select the database → **Import** → `public/api/schema.sql`.
+3. In the `variants` table set **`price_cents`** (e.g. 25,00 € = `2500`) and **`quantity`** for each item you sell. Items left at `0` price are hidden.
+   - `quantity` means **free to sell right now**. Units in open payments and units already paid but not yet collected are already taken out of it, so when you count the shelf, subtract the paid orders still waiting for pickup.
+4. Emails → create a mailbox for sending (e.g. `loja@your-domain`).
+5. File Manager → the folder **directly above** `public_html` → create **`boldmens-config.php`** from `public/api/config.example.php` with the SumUp key, merchant code, site URL, database details and the two email addresses.
+   - `site_url` must be the exact address the site opens on (with or without `www`, always `https`); SumUp's payment notifications do not follow redirects.
+6. Advanced → PHP Configuration → **PHP 8.1 or newer** (8.3 recommended).
+7. Deploy the site build as usual; the `api/` and `loja/` folders go with it.
+8. Check that the private files are protected: opening `https://your-domain/api/bootstrap.php` must show **403 Forbidden**.
+9. Test with the SumUp **sandbox** key first (one paid order, one declined card, one abandoned payment), then switch to the live key.
 
-- Local development: copy `.env.example` to `.env.local` and fill it in (`*.local` is git-ignored).
-- Hostinger: add both variables to the build settings, then redeploy. Without them the store shows a message and a WhatsApp button instead of products.
+Day to day: change prices and stock in phpMyAdmin (`variants`); see orders in the `orders` table and in your email. An order email that says **ATENÇÃO** means a payment arrived after its reservation had expired: check the stock of that item.
+
+### Local development
+
+```bash
+npm run dev
+```
+
+The store API runs in Docker against a SumUp simulator (Vite proxies `/api` to it):
+
+```bash
+npm run test:api
+```
 
 ### Tests
 
 ```bash
 npm test
-```
-
-To check the Shopify queries against Shopify's public demo API (`mock.shop`, needs internet):
-
-```bash
-npm run test:contract
 ```
 
 ## 🌐 Browser Support

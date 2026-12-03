@@ -1,34 +1,39 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, waitFor } from "@testing-library/react";
-import { LanguageProvider, useLanguage } from "./LanguageContext";
+import { render, act, waitFor } from "@testing-library/react";
+import { LanguageProvider } from "./LanguageContext";
 import { CartProvider, useCart } from "./CartContext";
-import * as shopify from "../lib/shopify";
+import * as storeApi from "../lib/storeApi";
+import { redirectTo } from "../lib/redirect";
 
-vi.mock("../lib/shopify", async (importOriginal) => {
+vi.mock("../lib/storeApi", async (importOriginal) => {
   const actual = await importOriginal();
-  return {
-    ShopifyError: actual.ShopifyError,
-    getCart: vi.fn(),
-    createCart: vi.fn(),
-    addCartLines: vi.fn(),
-    updateCartLines: vi.fn(),
-    removeCartLines: vi.fn(),
-  };
+  return { StoreError: actual.StoreError, getProducts: vi.fn(), createCheckout: vi.fn() };
 });
+vi.mock("../lib/redirect", () => ({ redirectTo: vi.fn() }));
 
-const cart = (id = "cart1", totalQuantity = 1) => ({
-  id,
-  checkoutUrl: "https://shop/checkout",
-  totalQuantity,
-  subtotal: { amount: 20, currencyCode: "EUR" },
-  warnings: [],
-  lines: [],
-});
+const eur = (amount) => ({ amount, currencyCode: "EUR" });
+const products = [
+  {
+    id: "bone-creme",
+    handle: "bone-creme",
+    name: "Boné Creme",
+    images: [{ url: "/loja/bone-creme/1.jpg", alt: "Boné Creme" }],
+    variants: [{ id: "bone-creme", size: null, price: eur(25), available: true, quantityAvailable: 2 }],
+  },
+  {
+    id: "casaco-preto",
+    handle: "casaco-preto",
+    name: "Casaco Preto",
+    images: [{ url: "/loja/casaco-preto/1.jpg", alt: "Casaco Preto" }],
+    variants: [{ id: "casaco-preto-m", size: "M", price: eur(65), available: true, quantityAvailable: 3 }],
+  },
+];
+const customer = { name: "Rui", email: "rui@example.test", phone: "+351 912 000 000" };
 
 let api;
 function Probe() {
-  api = { ...useCart(), setLanguage: useLanguage().setLanguage };
-  return <span data-testid="state">{JSON.stringify({ id: api.cart?.id ?? null, isOpen: api.isOpen })}</span>;
+  api = useCart();
+  return null;
 }
 
 function renderCart() {
@@ -44,6 +49,7 @@ function renderCart() {
 beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
+  storeApi.getProducts.mockResolvedValue(products);
 });
 
 afterEach(() => {
@@ -51,159 +57,166 @@ afterEach(() => {
 });
 
 describe("CartContext", () => {
-  it("creates a cart on the first add, saves its id and opens the drawer", async () => {
-    shopify.createCart.mockResolvedValue(cart());
+  it("does not load the catalog while the cart is empty and closed", () => {
     renderCart();
-
-    let ok;
-    await act(async () => {
-      ok = await api.addLine("v1");
-    });
-
-    expect(ok).toBe(true);
-    expect(shopify.createCart).toHaveBeenCalledWith([{ merchandiseId: "v1", quantity: 1 }], "PT");
-    expect(localStorage.getItem("boldCartId")).toBe("cart1");
-    expect(api.isOpen).toBe(true);
-    expect(api.cart.id).toBe("cart1");
-  });
-
-  it("adds to the saved cart instead of creating a new one", async () => {
-    localStorage.setItem("boldCartId", "cart1");
-    shopify.getCart.mockResolvedValue(cart());
-    shopify.addCartLines.mockResolvedValue(cart("cart1", 2));
-    renderCart();
-    await waitFor(() => expect(api.cart?.id).toBe("cart1"));
-
-    await act(async () => {
-      await api.addLine("v2", 1);
-    });
-
-    expect(shopify.addCartLines).toHaveBeenCalledWith("cart1", [{ merchandiseId: "v2", quantity: 1 }], "PT");
-    expect(shopify.createCart).not.toHaveBeenCalled();
-  });
-
-  it("forgets a saved cart that Shopify no longer knows", async () => {
-    localStorage.setItem("boldCartId", "old");
-    shopify.getCart.mockResolvedValue(null);
-    renderCart();
-
-    await waitFor(() => expect(shopify.getCart).toHaveBeenCalledWith("old", "PT"));
-    await waitFor(() => expect(localStorage.getItem("boldCartId")).toBeNull());
+    expect(storeApi.getProducts).not.toHaveBeenCalled();
     expect(api.cart).toBeNull();
-    expect(api.error).toBeNull();
   });
 
-  it("re-fetches the cart in the new language", async () => {
-    localStorage.setItem("boldCartId", "cart1");
-    shopify.getCart.mockResolvedValue(cart());
+  it("adds an item, remembers it and opens the drawer with prices from the catalog", async () => {
     renderCart();
-    await waitFor(() => expect(api.cart?.id).toBe("cart1"));
 
-    await act(async () => {
-      api.setLanguage("EN");
+    act(() => {
+      api.addLine("bone-creme");
     });
 
-    await waitFor(() => expect(shopify.getCart).toHaveBeenCalledWith("cart1", "EN"));
+    expect(api.isOpen).toBe(true);
+    expect(JSON.parse(localStorage.getItem("boldCart"))).toEqual([{ variantId: "bone-creme", quantity: 1 }]);
+    await waitFor(() => expect(api.cart?.lines[0]?.productName).toBe("Boné Creme"));
+    expect(api.cart.lines[0]).toMatchObject({ id: "bone-creme", quantity: 1, linePrice: eur(25), quantityAvailable: 2 });
+    expect(api.cart.subtotal).toEqual(eur(25));
+    expect(api.cart.totalQuantity).toBe(1);
   });
 
-  it("removes the line when its quantity is set to zero", async () => {
-    localStorage.setItem("boldCartId", "cart1");
-    shopify.getCart.mockResolvedValue(cart());
-    shopify.removeCartLines.mockResolvedValue(cart("cart1", 0));
+  it("never lets a line go above the stock", async () => {
     renderCart();
-    await waitFor(() => expect(api.cart?.id).toBe("cart1"));
+    act(() => {
+      api.addLine("bone-creme", 1);
+    });
+    await waitFor(() => expect(api.cart?.lines.length).toBe(1));
 
-    await act(async () => {
-      await api.updateLine("l1", 0);
+    act(() => {
+      api.addLine("bone-creme", 5);
     });
 
-    expect(shopify.removeCartLines).toHaveBeenCalledWith("cart1", ["l1"], "PT");
-    expect(shopify.updateCartLines).not.toHaveBeenCalled();
+    expect(api.cart.lines[0].quantity).toBe(2);
+    expect(api.error?.kind).toBe("stock");
   });
 
-  it("keeps the cart and exposes the error when Shopify rejects an add", async () => {
-    localStorage.setItem("boldCartId", "cart1");
-    shopify.getCart.mockResolvedValue(cart());
-    shopify.addCartLines.mockRejectedValue(new shopify.ShopifyError("user", "no stock"));
+  it("removes a line when its quantity is set to zero", async () => {
     renderCart();
-    await waitFor(() => expect(api.cart?.id).toBe("cart1"));
+    act(() => {
+      api.addLine("casaco-preto-m");
+    });
+    await waitFor(() => expect(api.cart?.lines.length).toBe(1));
+
+    act(() => {
+      api.updateLine("casaco-preto-m", 0);
+    });
+
+    expect(api.cart).toBeNull();
+    expect(JSON.parse(localStorage.getItem("boldCart"))).toEqual([]);
+  });
+
+  it("restores the saved cart and drops products that are no longer sold", async () => {
+    localStorage.setItem(
+      "boldCart",
+      JSON.stringify([
+        { variantId: "casaco-preto-m", quantity: 2 },
+        { variantId: "gone", quantity: 1 },
+      ]),
+    );
+    renderCart();
+
+    await waitFor(() => expect(api.cart?.lines.map((l) => l.id)).toEqual(["casaco-preto-m"]));
+    expect(api.cart.subtotal).toEqual(eur(130));
+  });
+
+  it("flags a saved line that is now above the stock", async () => {
+    localStorage.setItem("boldCart", JSON.stringify([{ variantId: "bone-creme", quantity: 5 }]));
+    renderCart();
+    await waitFor(() => expect(api.cart).not.toBeNull());
+    expect(api.cart.warnings.map((w) => w.code)).toContain("MERCHANDISE_NOT_ENOUGH_STOCK");
+  });
+
+  it("sends the cart to SumUp checkout and redirects to the payment page", async () => {
+    storeApi.createCheckout.mockResolvedValue({ reference: "BM-ABC123", url: "https://checkout.sumup.com/pay/x" });
+    renderCart();
+    act(() => {
+      api.addLine("bone-creme", 2);
+    });
+    await waitFor(() => expect(api.cart?.lines.length).toBe(1));
+
+    await act(async () => {
+      await api.checkout(customer);
+    });
+
+    expect(storeApi.createCheckout).toHaveBeenCalledWith({
+      lines: [{ variantId: "bone-creme", quantity: 2 }],
+      customer,
+      language: "PT",
+    });
+    expect(redirectTo).toHaveBeenCalledWith("https://checkout.sumup.com/pay/x");
+  });
+
+  it("stays on the site and reloads stock when the server says it ran out", async () => {
+    storeApi.createCheckout.mockRejectedValue(new storeApi.StoreError("stock", "Not enough stock", { variantId: "bone-creme" }));
+    renderCart();
+    act(() => {
+      api.addLine("bone-creme");
+    });
+    await waitFor(() => expect(api.cart?.lines.length).toBe(1));
+    const loadsBefore = storeApi.getProducts.mock.calls.length;
 
     let ok;
     await act(async () => {
-      ok = await api.addLine("v1");
+      ok = await api.checkout(customer);
     });
 
     expect(ok).toBe(false);
-    expect(api.error.kind).toBe("user");
-    expect(api.cart.id).toBe("cart1");
-    expect(api.isOpen).toBe(false);
+    expect(redirectTo).not.toHaveBeenCalled();
+    expect(api.error.kind).toBe("stock");
+    await waitFor(() => expect(storeApi.getProducts.mock.calls.length).toBeGreaterThan(loadsBefore));
   });
 
-  it("starts a new cart when the saved one no longer exists on add", async () => {
-    localStorage.setItem("boldCartId", "dead");
-    shopify.getCart.mockResolvedValue(cart("dead"));
-    shopify.addCartLines.mockRejectedValue(new shopify.ShopifyError("missing_cart", "gone"));
-    shopify.createCart.mockResolvedValue(cart("fresh"));
+  it("remembers the unpaid order and offers it for replacement on the next checkout", async () => {
+    storeApi.createCheckout
+      .mockResolvedValueOnce({ reference: "BM-ABC123", url: "https://checkout.sumup.com/pay/x" })
+      .mockResolvedValueOnce({ reference: "BM-DEF456", url: "https://checkout.sumup.com/pay/y" });
     renderCart();
-    await waitFor(() => expect(api.cart?.id).toBe("dead"));
-
-    let ok;
-    await act(async () => {
-      ok = await api.addLine("v1");
+    act(() => {
+      api.addLine("bone-creme");
     });
+    await waitFor(() => expect(api.cart?.lines.length).toBe(1));
 
-    expect(ok).toBe(true);
-    expect(shopify.createCart).toHaveBeenCalledWith([{ merchandiseId: "v1", quantity: 1 }], "PT");
-    expect(localStorage.getItem("boldCartId")).toBe("fresh");
-    expect(api.error).toBeNull();
+    await act(async () => {
+      await api.checkout(customer);
+    });
+    expect(localStorage.getItem("boldPendingOrder")).toBe("BM-ABC123");
+    expect(storeApi.createCheckout.mock.calls[0][0].replaceReference).toBeUndefined();
+
+    await act(async () => {
+      await api.checkout(customer);
+    });
+    expect(storeApi.createCheckout.mock.calls[1][0].replaceReference).toBe("BM-ABC123");
+    expect(localStorage.getItem("boldPendingOrder")).toBe("BM-DEF456");
   });
 
-  it("empties the cart when changing a line of a cart that no longer exists", async () => {
-    localStorage.setItem("boldCartId", "dead");
-    shopify.getCart.mockResolvedValue(cart("dead"));
-    shopify.updateCartLines.mockRejectedValue(new shopify.ShopifyError("missing_cart", "gone"));
+  it("allows at most 5 of one item even when more are in stock", async () => {
+    storeApi.getProducts.mockResolvedValue([
+      { ...products[0], variants: [{ ...products[0].variants[0], quantityAvailable: 50 }] },
+    ]);
     renderCart();
-    await waitFor(() => expect(api.cart?.id).toBe("dead"));
-
-    await act(async () => {
-      await api.updateLine("l1", 2);
+    act(() => {
+      api.addLine("bone-creme", 1);
     });
+    await waitFor(() => expect(api.cart?.lines.length).toBe(1));
+    act(() => {
+      api.updateLine("bone-creme", 9);
+    });
+    expect(api.cart.lines[0].quantity).toBe(5);
+  });
 
+  it("empties the cart after a paid order", async () => {
+    renderCart();
+    act(() => {
+      api.addLine("bone-creme");
+    });
+    act(() => {
+      api.clear();
+    });
     expect(api.cart).toBeNull();
-    expect(localStorage.getItem("boldCartId")).toBeNull();
-    expect(api.error).toBeNull();
-  });
-
-  it("reloads the cart when the page comes back from the browser cache", async () => {
-    localStorage.setItem("boldCartId", "cart1");
-    shopify.getCart.mockResolvedValueOnce(cart()).mockResolvedValueOnce(null);
-    renderCart();
-    await waitFor(() => expect(api.cart?.id).toBe("cart1"));
-
-    await act(async () => {
-      const event = new Event("pageshow");
-      event.persisted = true;
-      window.dispatchEvent(event);
-    });
-
-    await waitFor(() => expect(api.cart).toBeNull());
-    expect(shopify.getCart).toHaveBeenCalledTimes(2);
-  });
-
-  it("clears a shown error when the drawer closes", async () => {
-    localStorage.setItem("boldCartId", "cart1");
-    shopify.getCart.mockResolvedValue(cart());
-    shopify.addCartLines.mockRejectedValue(new shopify.ShopifyError("network", "offline"));
-    renderCart();
-    await waitFor(() => expect(api.cart?.id).toBe("cart1"));
-    await act(async () => {
-      await api.addLine("v1");
-    });
-    expect(api.error).not.toBeNull();
-
-    act(() => api.close());
-
-    expect(api.error).toBeNull();
+    expect(JSON.parse(localStorage.getItem("boldCart"))).toEqual([]);
   });
 
   it("still works when localStorage throws", async () => {
@@ -213,14 +226,10 @@ describe("CartContext", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("blocked");
     });
-    shopify.createCart.mockResolvedValue(cart());
     renderCart();
-    expect(screen.getByTestId("state")).toBeInTheDocument();
-
-    await act(async () => {
-      await api.addLine("v1");
+    act(() => {
+      api.addLine("bone-creme");
     });
-
-    expect(api.cart.id).toBe("cart1");
+    await waitFor(() => expect(api.cart?.lines.length).toBe(1));
   });
 });
