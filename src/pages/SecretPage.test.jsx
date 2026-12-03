@@ -1,0 +1,96 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, within, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { LanguageProvider } from "../contexts/LanguageContext";
+import { useProducts } from "../hooks/useProducts";
+import SecretPage from "./SecretPage";
+
+vi.mock("../hooks/useProducts", () => ({ useProducts: vi.fn() }));
+vi.mock("../contexts/CartContext", () => ({ useCart: () => ({ addLine: vi.fn(), busy: false }) }));
+
+const eur = (amount) => ({ amount, currencyCode: "EUR" });
+const product = (handle, name) => ({
+  id: handle,
+  handle,
+  name,
+  category: "HEADWEAR",
+  description: "",
+  images: [{ url: `/${handle}.jpg`, alt: name }],
+  price: eur(20),
+  hasSizes: false,
+  soldOut: false,
+  variants: [{ id: `v-${handle}`, size: null, price: eur(20), available: true, quantityAvailable: 2 }],
+});
+
+function stubMatchMedia({ reducedMotion = false, desktop = false } = {}) {
+  window.matchMedia = vi.fn((query) => ({
+    matches: (query.includes("reduce") && reducedMotion) || (query.includes("min-width") && desktop),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+
+function renderPage(products) {
+  useProducts.mockReturnValue({ products, loading: false, error: null, retry: vi.fn() });
+  return render(
+    <LanguageProvider>
+      <MemoryRouter initialEntries={["/secret"]}>
+        <SecretPage />
+      </MemoryRouter>
+    </LanguageProvider>,
+  );
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  stubMatchMedia();
+  window.IntersectionObserver = class {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+  };
+  window.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+  };
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+});
+
+describe("SecretPage", () => {
+  it("leads with the featured pieces in the owner's order", () => {
+    renderPage([product("casaco-creme", "Casaco Creme"), product("bone-preto", "Boné Preto"), product("bone-creme", "Boné Creme")]);
+
+    const featured = screen.getByTestId("featured-grid");
+    const names = within(featured)
+      .getAllByRole("heading", { level: 3 })
+      .map((h) => h.textContent);
+    expect(names).toEqual(["Boné Creme", "Boné Preto"]);
+    expect(within(screen.getByTestId("product-grid")).getByText("Casaco Creme")).toBeInTheDocument();
+  });
+
+  it("shows no featured block when none of the featured pieces exist", () => {
+    renderPage([product("t-shirt-preta", "T-shirt Preta")]);
+    expect(screen.queryByTestId("featured-grid")).not.toBeInTheDocument();
+    expect(screen.getByText("T-shirt Preta")).toBeInTheDocument();
+  });
+
+  it("keeps the store usable when the video fails to load", () => {
+    renderPage([product("bone-creme", "Boné Creme")]);
+
+    fireEvent.error(document.querySelector("video"));
+    fireEvent.click(screen.getByText("Boné Creme"));
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("does not autoplay the reel with reduced motion", () => {
+    stubMatchMedia({ reducedMotion: true });
+    renderPage([product("bone-creme", "Boné Creme")]);
+
+    expect(document.querySelector("video").autoplay).toBe(false);
+    expect(screen.getByRole("button", { name: "Reproduzir" })).toBeInTheDocument();
+  });
+});

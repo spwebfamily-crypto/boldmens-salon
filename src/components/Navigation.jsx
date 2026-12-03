@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import logoIcon from "../assets/logo-icon.png";
 import { useLanguage, useTranslation } from "../contexts/LanguageContext";
 import { useTheme } from "../contexts/ThemeContext";
+import CartButton from "./store/CartButton";
 
 const languageOptions = ["PT", "EN", "ES", "RU"];
 
@@ -15,7 +16,9 @@ function Navigation() {
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-neutral-200 dark:border-neutral-800 bg-white/90 dark:bg-neutral-950/90 backdrop-blur-lg">
       <div className="container flex items-center justify-between gap-6 py-4">
-        <div className="w-11 lg:hidden" />
+        <div className="w-11 lg:hidden">
+          <CartButton size="lg" />
+        </div>
         <Link 
           to="/" 
           className="lg:hidden absolute left-1/2 -translate-x-1/2"
@@ -53,6 +56,7 @@ function Navigation() {
           </a>
         </nav>
         <div className="hidden items-center gap-4 lg:flex">
+          <CartButton size="sm" />
           <button
             onClick={toggleTheme}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 transition hover:text-orange-500 dark:hover:text-orange-400"
