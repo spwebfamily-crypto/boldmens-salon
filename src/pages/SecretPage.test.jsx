@@ -6,7 +6,7 @@ import { useProducts } from "../hooks/useProducts";
 import SecretPage from "./SecretPage";
 
 vi.mock("../hooks/useProducts", () => ({ useProducts: vi.fn() }));
-vi.mock("../contexts/CartContext", () => ({ useCart: () => ({ addLine: vi.fn(), busy: false }) }));
+vi.mock("../contexts/CartContext", () => ({ useCart: () => ({ addLine: vi.fn(), busy: false, clear: vi.fn() }) }));
 
 const eur = (amount) => ({ amount, currencyCode: "EUR" });
 const product = (handle, name) => ({

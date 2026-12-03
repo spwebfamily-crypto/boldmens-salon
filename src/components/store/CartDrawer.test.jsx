@@ -101,7 +101,7 @@ describe("CartDrawer", () => {
     expect(api.removeLine).toHaveBeenCalledWith("l1");
   });
 
-  it("explains a Shopify stock warning", () => {
+  it("explains a stock warning", () => {
     mockCart({ cart: cart({ warnings: [{ code: "MERCHANDISE_NOT_ENOUGH_STOCK", message: "low" }] }) });
     renderWith(<CartDrawer />);
     expect(screen.getByText("Só restam as unidades indicadas deste artigo.")).toBeInTheDocument();

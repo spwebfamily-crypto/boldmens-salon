@@ -3,7 +3,7 @@ import { useTranslation } from "../../contexts/LanguageContext";
 
 const WHATSAPP_NUMBER = "351912074656";
 
-// Fallback so a sale is never blocked when Shopify fails.
+// Fallback so a sale is never blocked when the store or payment provider fails.
 function WhatsAppLink({ className = "" }) {
   const t = useTranslation();
   return (
