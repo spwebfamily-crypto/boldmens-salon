@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "../../contexts/CartContext";
 import { useLanguage, useTranslation } from "../../contexts/LanguageContext";
+import { isStoreEnabled } from "../../lib/features";
 import { formatPrice } from "../../lib/storeMappers";
 import { useDialog } from "../../hooks/useDialog";
 import WhatsAppLink from "./WhatsAppLink";
@@ -37,7 +38,10 @@ function CartDrawer() {
     setShowInvalid(false);
     checkout({ name: customer.name.trim(), email: customer.email.trim(), phone: customer.phone.trim() });
   };
-  useDialog(isOpen, close, panelRef);
+  const storeOn = isStoreEnabled();
+  // With the store off there is nothing to buy: the drawer must not trap focus or lock the page either.
+  useDialog(isOpen && storeOn, close, panelRef);
+  if (!storeOn) return null;
 
   const lines = cart?.lines ?? [];
   const warningCodes = cart?.warnings.map((w) => w.code) ?? [];

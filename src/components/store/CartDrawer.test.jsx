@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -65,6 +65,10 @@ const row = (name) => screen.getByText(name).closest("li");
 beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe("CartDrawer", () => {
@@ -230,5 +234,23 @@ describe("CartButton", () => {
     expect(within(button).getByText("2")).toBeInTheDocument();
     await userEvent.click(button);
     expect(api.open).toHaveBeenCalled();
+  });
+});
+
+describe("with the store switched off (VITE_STORE_ENABLED is not true)", () => {
+  beforeEach(() => {
+    vi.stubEnv("VITE_STORE_ENABLED", "false");
+  });
+
+  it("the drawer stays closed and empty even if something asks to open it", () => {
+    mockCart({ isOpen: true });
+    const { container } = renderWith(<CartDrawer />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("the cart button is gone in the collection, even with items left over from an earlier visit", () => {
+    mockCart({ isOpen: false });
+    const { container } = renderWith(<CartButton />, "/secret");
+    expect(container).toBeEmptyDOMElement();
   });
 });

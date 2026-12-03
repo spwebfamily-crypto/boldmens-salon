@@ -2,6 +2,8 @@ import { useState, memo, useRef, useEffect } from "react";
 import PropTypes from "prop-types";
 import { motion } from "framer-motion";
 import { useTranslation } from "../contexts/LanguageContext";
+import { useTheme } from "../contexts/ThemeContext";
+import HeroLogo from "./HeroLogo";
 
 function VideoCardBase({ onLoad }) {
   const videoRef = useRef(null);
@@ -45,6 +47,7 @@ const VideoCard = memo(VideoCardBase);
 function Hero() {
   const [videoLoaded, setVideoLoaded] = useState(false);
   const t = useTranslation();
+  const { theme } = useTheme();
 
   return (
     <section
@@ -92,14 +95,21 @@ function Hero() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.15, duration: 0.4 }}
         >
-          <article className="relative flex-1 overflow-hidden rounded-[32px] border border-neutral-200 bg-white/80 shadow-lg aspect-[9/16] max-h-[400px] dark:border-neutral-800 dark:bg-neutral-900 lg:aspect-auto lg:max-h-none lg:rounded-[40px]">
-            {!videoLoaded && (
-              <div className="absolute inset-0 animate-pulse bg-neutral-100 dark:bg-neutral-900" aria-hidden="true" />
-            )}
-            <VideoCard onLoad={() => setVideoLoaded(true)} />
-            <div
-              className="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-neutral-950/40"
-              aria-hidden="true"
+          {/* The live 3D logo floats straight on the page, in the colour of the current theme. Only the
+              fallback video (no WebGL, or the 3D code failed) gets the framed dark card. */}
+          <article className="relative aspect-[9/16] max-h-[400px] flex-1 lg:aspect-[400/711] lg:max-h-none">
+            <HeroLogo
+              theme={theme}
+              fallback={
+                <div className="absolute inset-0 overflow-hidden rounded-[32px] border border-neutral-200 bg-neutral-950 shadow-lg dark:border-neutral-800 lg:rounded-[40px]">
+                  {!videoLoaded && <div className="absolute inset-0 animate-pulse bg-neutral-900" aria-hidden="true" />}
+                  <VideoCard onLoad={() => setVideoLoaded(true)} />
+                  <div
+                    className="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-neutral-950/40"
+                    aria-hidden="true"
+                  />
+                </div>
+              }
             />
           </article>
           <div className="hidden w-48 flex-col justify-between lg:flex rounded-[32px] border border-neutral-200 dark:border-neutral-800 bg-neutral-900 dark:bg-neutral-800 p-6 text-white shadow-md">

@@ -2,6 +2,7 @@ import PropTypes from "prop-types";
 import { useLocation } from "react-router-dom";
 import { useCart } from "../../contexts/CartContext";
 import { useTranslation } from "../../contexts/LanguageContext";
+import { isStoreEnabled } from "../../lib/features";
 
 const SIZES = { sm: "h-9 w-9", lg: "h-11 w-11" };
 
@@ -11,7 +12,7 @@ function CartButton({ size = "sm" }) {
   const { cart, open } = useCart();
   const count = cart?.totalQuantity ?? 0;
 
-  if (pathname !== "/secret" && count === 0) return null;
+  if (!isStoreEnabled() || (pathname !== "/secret" && count === 0)) return null;
 
   return (
     <button

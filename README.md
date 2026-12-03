@@ -82,6 +82,17 @@ Design: `docs/superpowers/specs/2026-12-03-sumup-store-design.md`
 
 Day to day: change prices and stock in phpMyAdmin (`variants`); see orders in the `orders` table and in your email. An order email that says **ATENÇÃO** means a payment arrived after its reservation had expired: check the stock of that item.
 
+### Going live: the store switch
+
+Until the stock is loaded and SumUp is configured, the store is **off** in the production build. `/secret` then shows the reel, the 3D band and "A coleção estará disponível em breve" with a WhatsApp button; the cart button, the cart drawer, the catalog request and the payment-return banner are all disabled.
+
+When you are ready to sell:
+1. Finish the one-time setup above (database with prices and stock, SumUp key, sandbox tests).
+2. In `.env.production` change `VITE_STORE_ENABLED=false` to `VITE_STORE_ENABLED=true`.
+3. Run `npm run build` and upload `dist/` as usual.
+
+The value is baked into the build, so changing it always needs a new build. A build made without the variable keeps the store off. `npm run dev` has the store on (`.env.development`), and the tests too (`.env.test`).
+
 ### Local development
 
 ```bash

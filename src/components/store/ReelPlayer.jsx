@@ -9,7 +9,7 @@ export const REEL_POSTER = "/video/bold-collection-poster.jpg";
 const control =
   "flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white backdrop-blur transition hover:border-orange-500 hover:bg-orange-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500";
 
-function ReelPlayer({ active, reducedMotion, compact = false, onExpand }) {
+function ReelPlayer({ active, reducedMotion }) {
   const t = useTranslation();
   const videoRef = useRef(null);
   const [intent, setIntent] = useState("auto");
@@ -48,22 +48,8 @@ function ReelPlayer({ active, reducedMotion, compact = false, onExpand }) {
       loop
       playsInline
       preload="metadata"
-      aria-hidden={compact || undefined}
     />
   );
-
-  if (compact) {
-    return (
-      <button
-        type="button"
-        onClick={onExpand}
-        aria-label={t.store.reel.expand}
-        className="block aspect-[9/16] w-24 overflow-hidden rounded-2xl border border-white/20 bg-neutral-900 shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-      >
-        {video}
-      </button>
-    );
-  }
 
   const togglePlay = () => setIntent(playing ? "pause" : "play");
 
@@ -122,8 +108,6 @@ function ReelPlayer({ active, reducedMotion, compact = false, onExpand }) {
 ReelPlayer.propTypes = {
   active: PropTypes.bool.isRequired,
   reducedMotion: PropTypes.bool.isRequired,
-  compact: PropTypes.bool,
-  onExpand: PropTypes.func,
 };
 
 export default ReelPlayer;

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { LanguageProvider } from "../contexts/LanguageContext";
@@ -42,6 +42,10 @@ function renderPage(products, path = "/secret") {
     </LanguageProvider>,
   );
 }
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 beforeEach(() => {
   localStorage.clear();
@@ -101,5 +105,37 @@ describe("SecretPage", () => {
 
     expect(document.querySelector("video").autoplay).toBe(false);
     expect(screen.getByRole("button", { name: "Reproduzir" })).toBeInTheDocument();
+  });
+
+  describe("with the store switched off (VITE_STORE_ENABLED is not true)", () => {
+    beforeEach(() => {
+      vi.stubEnv("VITE_STORE_ENABLED", "false");
+    });
+
+    it("shows the coming-soon message and the WhatsApp link instead of any product", () => {
+      renderPage([product("bone-creme", "Boné Creme")]);
+
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("BOLD COLLECTION");
+      expect(screen.getByText("A coleção estará disponível em breve.")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /whatsapp/i })).toBeInTheDocument();
+      expect(screen.queryByText("Boné Creme")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("featured-grid")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("product-grid")).not.toBeInTheDocument();
+    });
+
+    it("never asks the server for the catalog", () => {
+      renderPage([]);
+      expect(useProducts).toHaveBeenCalledWith(expect.anything(), false);
+    });
+
+    it("ignores a payment return in the address: there is no store to confirm an order for", () => {
+      renderPage([], "/secret?order=BM-ABC123");
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+
+    it("still opens with the reel", () => {
+      renderPage([]);
+      expect(screen.getByTestId("reel-frame")).toBeInTheDocument();
+    });
   });
 });

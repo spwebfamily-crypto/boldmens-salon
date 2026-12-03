@@ -78,11 +78,4 @@ describe("ReelPlayer", () => {
     await waitFor(() => expect(play).toHaveBeenCalled());
     expect(screen.getByRole("button", { name: "Pausar" })).toBeInTheDocument();
   });
-
-  it("acts as a button to reopen the video when compact", () => {
-    const onExpand = vi.fn();
-    renderPlayer({ compact: true, onExpand });
-    fireEvent.click(screen.getByRole("button", { name: "Abrir vídeo" }));
-    expect(onExpand).toHaveBeenCalledTimes(1);
-  });
 });
