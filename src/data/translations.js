@@ -143,6 +143,14 @@ export const translations = {
       button: "Em Breve",
     },
     store: {
+      reel: {
+        explore: "Explorar coleção",
+        soundOn: "Ativar som",
+        soundOff: "Desativar som",
+        play: "Reproduzir",
+        pause: "Pausar",
+        expand: "Abrir vídeo",
+      },
       outOfStock: "Este artigo esgotou entretanto e não foi adicionado.",
       emptyCollection: "A coleção estará disponível em breve.",
       addToCart: "Adicionar ao carrinho",
@@ -400,6 +408,14 @@ export const translations = {
       button: "Coming Soon",
     },
     store: {
+      reel: {
+        explore: "Explore the collection",
+        soundOn: "Turn sound on",
+        soundOff: "Turn sound off",
+        play: "Play",
+        pause: "Pause",
+        expand: "Open video",
+      },
       outOfStock: "This item just sold out and was not added.",
       emptyCollection: "The collection will be available soon.",
       addToCart: "Add to cart",
@@ -657,6 +673,14 @@ export const translations = {
       button: "Próximamente",
     },
     store: {
+      reel: {
+        explore: "Explorar la colección",
+        soundOn: "Activar sonido",
+        soundOff: "Desactivar sonido",
+        play: "Reproducir",
+        pause: "Pausar",
+        expand: "Abrir vídeo",
+      },
       outOfStock: "Este artículo se ha agotado y no se añadió.",
       emptyCollection: "La colección estará disponible pronto.",
       addToCart: "Añadir al carrito",
@@ -914,6 +938,14 @@ export const translations = {
       button: "Скоро",
     },
     store: {
+      reel: {
+        explore: "Смотреть коллекцию",
+        soundOn: "Включить звук",
+        soundOff: "Выключить звук",
+        play: "Воспроизвести",
+        pause: "Пауза",
+        expand: "Открыть видео",
+      },
       outOfStock: "Этот товар только что закончился и не был добавлен.",
       emptyCollection: "Коллекция скоро будет доступна.",
       addToCart: "В корзину",
