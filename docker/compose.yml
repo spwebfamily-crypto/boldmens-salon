@@ -1,0 +1,22 @@
+# Local test stack only — never deployed. Run from the repo root:
+#   docker compose -f docker/compose.yml up -d --build && sh docker/test-api.sh
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: store
+      MARIADB_USER: store
+      MARIADB_PASSWORD: store
+    volumes:
+      - ../public/api/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+  web:
+    build: .
+    ports:
+      - "8090:80"
+    volumes:
+      - ../public/api:/var/www/html/api:ro
+      - ./sumup-stub:/var/www/html/__sumup:ro
+      - ./boldmens-config.test.php:/var/www/boldmens-config.php:ro
+    depends_on:
+      - db

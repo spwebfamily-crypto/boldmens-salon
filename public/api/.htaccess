@@ -1,0 +1,5 @@
+# Only the four endpoints are public; helpers, data and templates are not.
+<FilesMatch "^(bootstrap|store|catalog-data|config\.example)\.php$|\.sql$">
+  Require all denied
+</FilesMatch>
+Options -Indexes
