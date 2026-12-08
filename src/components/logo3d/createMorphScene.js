@@ -1,8 +1,8 @@
-import { ACESFilmicToneMapping, BufferAttribute, BufferGeometry, Color, Group, PerspectiveCamera, Points, Scene, ShaderMaterial, Vector2, WebGLRenderer } from "three";
+import { BufferAttribute, BufferGeometry, Color, Group, PerspectiveCamera, Points, Scene, ShaderMaterial, Vector2 } from "three";
 import { tiltFromPointer } from "../../lib/logoMotion";
 import { buildMorphBuffers } from "../../lib/morphShapes";
 import { STILL_PROGRESS, morphState } from "../../lib/morphTimeline";
-import { ORANGE, createEnvironment, createLogoLights, createLogoMesh } from "./logoMesh";
+import { ORANGE, createEnvironment, createLogoLights, createLogoMesh, createRenderer, releaseRenderer } from "./logoMesh";
 
 // Every shape fits a unit box; the camera frames a box this much bigger so the cloud has air around it.
 const FRAME = 1.25;
@@ -83,7 +83,7 @@ const FRAGMENT = /* glsl */ `
   void main() {
     float d = length(gl_PointCoord - 0.5);
     if (d > 0.5) discard;
-    float soft = smoothstep(0.5, 0.18, d);
+    float soft = 1.0 - smoothstep(0.18, 0.5, d);
     vec3 color = vTint > 0.93 ? uOrange : uColor;
     gl_FragColor = vec4(color, soft * vAlpha);
     #include <colorspace_fragment>
@@ -93,12 +93,17 @@ const FRAGMENT = /* glsl */ `
 // The collection band: a cloud of points that flows through the shop's pieces, becomes the Bold "B",
 // and is joined by the solid chrome B before it breaks apart. `getProgress()` (0..1) says where the
 // story is; the scene only draws it. Throws if the browser cannot create a WebGL context.
-export function createMorphScene(canvas, { reducedMotion, theme = "dark", getProgress }) {
-  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
-  renderer.setClearColor(0x000000, 0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.toneMapping = ACESFilmicToneMapping;
+export function createMorphScene(canvas, options) {
+  const renderer = createRenderer(canvas);
+  try {
+    return buildMorphScene(renderer, options);
+  } catch (error) {
+    releaseRenderer(renderer); // nothing else will free the context of a scene that never came to be
+    throw error;
+  }
+}
 
+function buildMorphScene(renderer, { reducedMotion, theme = "dark", getProgress }) {
   const scene = new Scene();
   const environment = createEnvironment(renderer);
   scene.environment = environment.texture;
@@ -131,6 +136,12 @@ export function createMorphScene(canvas, { reducedMotion, theme = "dark", getPro
   const mesh = createLogoMesh(theme);
   mesh.material.transparent = true;
   mesh.group.visible = false;
+  // Both are transparent, and three.js sorts those by distance: the points must always be drawn first,
+  // under the chrome B, not whenever the sort happens to put them.
+  points.renderOrder = 0;
+  mesh.group.traverse((object) => {
+    object.renderOrder = 1;
+  });
 
   const rig = new Group();
   rig.add(points, mesh.group);

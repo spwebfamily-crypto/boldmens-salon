@@ -10,7 +10,7 @@ const bounds = (polygons) => {
 };
 
 describe("pathToPolygon", () => {
-  it("turns straight segments into the same points and drops the closing duplicate", () => {
+  it("keeps straight segments as they are and closes the outline without repeating the first point", () => {
     expect(pathToPolygon("M0 0 L2 0 L2 1 Z")).toEqual([
       [0, 0],
       [2, 0],
@@ -24,6 +24,26 @@ describe("pathToPolygon", () => {
     expect(polygon[2][0]).toBeCloseTo(1); // the middle of the curve
     expect(polygon[2][1]).toBeCloseTo(0.5);
     expect(polygon[4]).toEqual([2, 0]);
+  });
+
+  it("reads decimals, negatives and exponents as the numbers they are", () => {
+    expect(pathToPolygon("M -.5 1.5e-1 L 2 -3 L 1,1 Z")).toEqual([
+      [-0.5, 0.15],
+      [2, -3],
+      [1, 1],
+    ]);
+  });
+
+  it.each([
+    ["a number with no command", "1 2"],
+    ["a number after Z", "M 0 0 L 1 1 Z 5 6"],
+    ["a command that is missing numbers", "M 0 0 L 1"],
+    ["a path that does not start with M", "L 0 0 L 1 1"],
+    ["a command it does not support", "M 0 0 H 4"],
+    ["a relative command", "M 0 0 l 1 1"],
+    ["stray characters", "M 0 0 L 1 # 1"],
+  ])("refuses %s instead of looping forever or guessing", (_, d) => {
+    expect(() => pathToPolygon(d)).toThrow();
   });
 
   it("flattens a cubic curve and ends on its target", () => {
@@ -58,6 +78,29 @@ describe("SHAPES", () => {
 
 describe("sampleShape", () => {
   const shape = SHAPES.find((s) => s.name === "tshirt");
+
+  it.each(STAGE_NAMES)("keeps every %s point inside that shape's bounds and depth", (name) => {
+    const piece = SHAPES.find((s) => s.name === name);
+    const { minX, maxX, minY, maxY } = bounds(piece.polygons);
+    const points = sampleShape(piece, 400, mulberry32(2));
+    for (let i = 0; i < 400; i++) {
+      expect(points[i * 3]).toBeGreaterThanOrEqual(minX - 1e-6);
+      expect(points[i * 3]).toBeLessThanOrEqual(maxX + 1e-6);
+      expect(points[i * 3 + 1]).toBeGreaterThanOrEqual(minY - 1e-6);
+      expect(points[i * 3 + 1]).toBeLessThanOrEqual(maxY + 1e-6);
+      expect(Math.abs(points[i * 3 + 2])).toBeLessThanOrEqual(piece.depth / 2 + 1e-6);
+    }
+  });
+
+  it("gives up with an error, instead of freezing the page, on an outline with no area", () => {
+    const flat = { polygons: [[[0, 0], [1, 0], [2, 0]]], strokes: [], depth: 0 };
+    expect(() => sampleShape(flat, 50, mulberry32(1))).toThrow();
+  });
+
+  it("refuses an outline with fewer than three points", () => {
+    const line = { polygons: [[[0, 0], [1, 1]]], strokes: [], depth: 0 };
+    expect(() => sampleShape(line, 50, mulberry32(1))).toThrow();
+  });
 
   it("returns x, y, z for every requested point, inside the shape's bounds and depth", () => {
     const points = sampleShape(shape, 600, mulberry32(1));
@@ -114,6 +157,14 @@ describe("sampleShape", () => {
 });
 
 describe("buildMorphBuffers", () => {
+  it("builds the same buffers only once, so a second scene (or a remount) costs nothing", () => {
+    const first = buildMorphBuffers(300, 99);
+    const second = buildMorphBuffers(300, 99);
+    expect(second.positions[0]).toBe(first.positions[0]);
+    expect(second.seeds).toBe(first.seeds);
+    expect(buildMorphBuffers(300, 100).positions[0]).not.toBe(first.positions[0]);
+  });
+
   it("gives one equally long buffer per stage and random seeds in range", () => {
     const { positions, seeds } = buildMorphBuffers(500, 11);
     expect(positions).toHaveLength(STAGE_NAMES.length);

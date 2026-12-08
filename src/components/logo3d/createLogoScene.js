@@ -1,7 +1,7 @@
-import { ACESFilmicToneMapping, PerspectiveCamera, Scene, WebGLRenderer } from "three";
+import { PerspectiveCamera, Scene } from "three";
 import { BOLD_LOGO_ASPECT } from "../../lib/boldLogoPath";
 import { introPose, spinAngle, tiltFromPointer } from "../../lib/logoMotion";
-import { createEnvironment, createLogoLights, createLogoMesh } from "./logoMesh";
+import { createEnvironment, createLogoLights, createLogoMesh, createRenderer, releaseRenderer } from "./logoMesh";
 
 const CAMERA_DISTANCE = 2.4;
 // Breathing room around the logo so it never touches the edge of the canvas while it sways. The logo
@@ -13,12 +13,17 @@ const STILL_PITCH = -0.08;
 
 // Draws the Bold Men's "B" as a chrome extrusion on a transparent canvas. Throws if the browser
 // cannot create a WebGL context; the caller decides what to show instead.
-export function createLogoScene(canvas, { reducedMotion, theme = "dark" }) {
-  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
-  renderer.setClearColor(0x000000, 0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.toneMapping = ACESFilmicToneMapping;
+export function createLogoScene(canvas, options) {
+  const renderer = createRenderer(canvas);
+  try {
+    return buildLogoScene(renderer, options);
+  } catch (error) {
+    releaseRenderer(renderer); // nothing else will free the context of a scene that never came to be
+    throw error;
+  }
+}
 
+function buildLogoScene(renderer, { reducedMotion, theme = "dark" }) {
   const scene = new Scene();
   const environment = createEnvironment(renderer);
   scene.environment = environment.texture;

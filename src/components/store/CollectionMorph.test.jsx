@@ -3,6 +3,7 @@ import { render, screen, act } from "@testing-library/react";
 import { useEffect } from "react";
 import { ThemeProvider } from "../../contexts/ThemeContext";
 import { webglSupported } from "../../lib/webgl";
+import { ASSEMBLE } from "../../lib/morphTimeline";
 import CollectionMorph from "./CollectionMorph";
 
 vi.mock("../../lib/webgl", () => ({ webglSupported: vi.fn() }));
@@ -96,6 +97,27 @@ describe("CollectionMorph", () => {
 
     rect.mockReturnValue({ top: -9000, height: 1800 });
     expect(lastProgress()).toBe(1);
+  });
+
+  it("measures progress from the pin offset the stage really has in CSS (5rem is not always 80px)", async () => {
+    renderBand();
+    reachBand(true);
+    await screen.findByTestId("morph-canvas");
+    const band = screen.getByTestId("collection-morph");
+    const stage = band.firstElementChild;
+    vi.spyOn(stage, "offsetHeight", "get").mockReturnValue(700);
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({ top: "100px" });
+    vi.spyOn(band, "getBoundingClientRect").mockReturnValue({ top: 100, height: 1800 });
+
+    // The stage has just been pinned: the first piece has finished forming and nothing more.
+    expect(lastProgress()).toBeCloseTo(ASSEMBLE, 6);
+    vi.restoreAllMocks();
+  });
+
+  it("works without a ThemeProvider, in dark", async () => {
+    render(<CollectionMorph />);
+    reachBand(true);
+    expect(await screen.findByTestId("morph-canvas")).toHaveAttribute("data-theme", "dark");
   });
 
   it("with reduced motion shows a short, un-pinned band and a still scene", async () => {

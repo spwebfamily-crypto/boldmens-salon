@@ -1,4 +1,16 @@
-import { DirectionalLight, ExtrudeGeometry, Group, Mesh, MeshPhysicalMaterial, PMREMGenerator, PointLight, Shape, Vector2 } from "three";
+import {
+  ACESFilmicToneMapping,
+  DirectionalLight,
+  ExtrudeGeometry,
+  Group,
+  Mesh,
+  MeshPhysicalMaterial,
+  PMREMGenerator,
+  PointLight,
+  Shape,
+  Vector2,
+  WebGLRenderer,
+} from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { BOLD_LOGO_POLYGONS } from "../../lib/boldLogoPath";
 
@@ -73,4 +85,21 @@ export function createEnvironment(renderer) {
       pmrem.dispose();
     },
   };
+}
+
+// A transparent renderer on the canvas. Throws if the browser cannot create a WebGL context.
+export function createRenderer(canvas) {
+  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
+  renderer.setClearColor(0x000000, 0);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.toneMapping = ACESFilmicToneMapping;
+  return renderer;
+}
+
+// For a renderer whose scene could not be built: drop its GPU resources and its WebGL context now,
+// since nothing else will. (A finished scene's own dispose() keeps the context, so React StrictMode's
+// second mount can reuse the same canvas.)
+export function releaseRenderer(renderer) {
+  renderer.dispose();
+  renderer.forceContextLoss();
 }

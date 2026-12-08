@@ -19,10 +19,17 @@ ChunkFailed.propTypes = { onFail: PropTypes.func };
 // three.js stays in its own chunk, requested only when the band is near the viewport.
 const MorphCanvas = lazy(() => import("../logo3d/MorphCanvas").catch(() => ({ default: ChunkFailed })));
 
-const STICKY_TOP = 80; // px: Tailwind's top-20, just under the fixed header
+const STICKY_TOP_FALLBACK = 80; // px: Tailwind's top-20 at the default root font size
+
+// Where the stage pins, as the browser resolved its `top-20` (5rem): it moves with the root font size.
+function stickyTopOf(stage) {
+  const top = parseFloat(window.getComputedStyle(stage).top);
+  return Number.isFinite(top) ? top : STICKY_TOP_FALLBACK;
+}
 
 function MorphBand() {
-  const { theme } = useTheme();
+  // Without a ThemeProvider (a bare test, say) the page is dark, the site's default look.
+  const theme = useTheme()?.theme ?? "dark";
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const bandRef = useRef(null);
   const stageRef = useRef(null);
@@ -55,7 +62,7 @@ function MorphBand() {
     const stage = stageRef.current;
     if (!band || !stage) return 0;
     const { top, height } = band.getBoundingClientRect();
-    return pinnedProgress({ top, height }, { stickyTop: STICKY_TOP, stickyHeight: stage.offsetHeight });
+    return pinnedProgress({ top, height }, { stickyTop: stickyTopOf(stage), stickyHeight: stage.offsetHeight });
   }, []);
 
   if (failed) return null;

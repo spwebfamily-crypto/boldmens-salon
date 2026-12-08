@@ -3,34 +3,51 @@
 // sampled from them, so nothing here knows about three.js.
 import { BOLD_LOGO_POLYGONS } from "./boldLogoPath";
 
-// Absolute path commands only (M L Q C Z), y up. Curves are flattened into `steps` segments.
+// Absolute path commands only (M L Q C Z), y up. Curves are flattened into `steps` segments. Anything
+// else (relative or unknown commands, numbers with no command, missing numbers) throws, so a typo in
+// an outline is an error and not a frozen page.
+const COMMAND_ARITY = { M: 2, L: 2, Q: 4, C: 6 };
+const TOKEN = /[A-Za-z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g;
+
 export function pathToPolygon(d, steps = 10) {
-  const tokens = d.match(/[MLQCZ]|-?\d*\.?\d+/gi) ?? [];
+  const source = d.replace(/,/g, " ");
+  if (source.replace(TOKEN, "").trim() !== "") throw new Error(`Unexpected characters in path "${d}"`);
+  const tokens = source.match(TOKEN) ?? [];
   const points = [];
   let command = "";
   let index = 0;
-  const number = () => Number(tokens[index++]);
-  const current = () => points[points.length - 1];
 
   while (index < tokens.length) {
-    if (/[A-Za-z]/.test(tokens[index])) command = tokens[index++].toUpperCase();
-    if (command === "Z") continue;
+    const token = tokens[index];
+    if (/^[A-Za-z]$/.test(token)) {
+      if (token !== "Z" && !COMMAND_ARITY[token]) throw new Error(`Unsupported path command "${token}"`);
+      if (points.length === 0 && token !== "M") throw new Error(`The path "${d}" must start with M`);
+      command = token === "Z" ? "" : token; // numbers after Z have no command to belong to
+      index += 1;
+      continue;
+    }
+
+    const arity = COMMAND_ARITY[command];
+    if (!arity) throw new Error(`A number with no command in path "${d}"`);
+    const args = tokens.slice(index, index + arity).map(Number);
+    if (args.length < arity || args.some((value) => !Number.isFinite(value))) {
+      throw new Error(`The ${command} command needs ${arity} numbers in path "${d}"`);
+    }
+    index += arity;
+
     if (command === "M" || command === "L") {
-      points.push([number(), number()]);
-    } else if (command === "Q") {
-      const [x0, y0] = current();
-      const [cx, cy, x, y] = [number(), number(), number(), number()];
-      for (let step = 1; step <= steps; step++) {
-        const t = step / steps;
-        const u = 1 - t;
+      points.push([args[0], args[1]]);
+      continue;
+    }
+    const [x0, y0] = points[points.length - 1];
+    for (let step = 1; step <= steps; step++) {
+      const t = step / steps;
+      const u = 1 - t;
+      if (command === "Q") {
+        const [cx, cy, x, y] = args;
         points.push([u * u * x0 + 2 * u * t * cx + t * t * x, u * u * y0 + 2 * u * t * cy + t * t * y]);
-      }
-    } else if (command === "C") {
-      const [x0, y0] = current();
-      const [c1x, c1y, c2x, c2y, x, y] = [number(), number(), number(), number(), number(), number()];
-      for (let step = 1; step <= steps; step++) {
-        const t = step / steps;
-        const u = 1 - t;
+      } else {
+        const [c1x, c1y, c2x, c2y, x, y] = args;
         points.push([
           u ** 3 * x0 + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t ** 3 * x,
           u ** 3 * y0 + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t ** 3 * y,
@@ -132,9 +149,13 @@ const insidePolygon = (polygon, x, y) => {
 };
 
 // `count` points (x, y, z triples) on and inside the shape, ordered from left to right: when two
-// shapes are sampled the same way, point k of one and point k of the other are neighbours in x, so
-// a morph moves every point a short way sideways instead of across the whole shape.
+// shapes are sampled the same way, point k of one and point k of the other are at the same place along
+// x, so a morph sweeps left to right as one wave. (Their heights are independent: a point may travel
+// the full height of the shapes.) Throws on an outline that cannot hold points instead of looping.
 export function sampleShape(shape, count, random) {
+  if (shape.polygons.length === 0 || shape.polygons.some((polygon) => polygon.length < 3)) {
+    throw new Error("A shape needs at least one outline, and every outline needs three points");
+  }
   const edges = [];
   const addEdges = (points, closed) => {
     const last = closed ? points.length : points.length - 1;
@@ -170,7 +191,10 @@ export function sampleShape(shape, count, random) {
     const t = random();
     samples.push([edge.x1 + (edge.x2 - edge.x1) * t, edge.y1 + (edge.y2 - edge.y1) * t]);
   }
-  while (samples.length < count) {
+  // An outline with no area (all points on a line) can never be filled: stop instead of freezing.
+  const maxAttempts = count * 200;
+  for (let attempts = 0; samples.length < count; attempts++) {
+    if (attempts > maxAttempts) throw new Error("The outline is too thin to fill with points");
     const x = minX + random() * (maxX - minX);
     const y = minY + random() * (maxY - minY);
     if (shape.polygons.some((polygon) => insidePolygon(polygon, x, y))) samples.push([x, y]);
@@ -188,7 +212,12 @@ export function sampleShape(shape, count, random) {
 
 // What the scene uploads to the GPU: one position buffer per stage (all the same length) and four
 // random numbers per point (three in -1..1 and one in 0..1) that drive its delay, path, colour and size.
+// Built once per (count, seed): the same arrays serve every scene and remount (three.js only reads them).
+const bufferCache = new Map();
+
 export function buildMorphBuffers(count, seed) {
+  const key = `${count}:${seed}`;
+  if (bufferCache.has(key)) return bufferCache.get(key);
   const random = mulberry32(seed);
   const positions = SHAPES.map((shape) => sampleShape(shape, count, random));
   const seeds = new Float32Array(count * 4);
@@ -198,5 +227,7 @@ export function buildMorphBuffers(count, seed) {
     seeds[i * 4 + 2] = random() * 2 - 1;
     seeds[i * 4 + 3] = random();
   }
-  return { positions, seeds };
+  const buffers = { positions, seeds };
+  bufferCache.set(key, buffers);
+  return buffers;
 }
